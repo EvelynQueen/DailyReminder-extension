@@ -19,7 +19,7 @@ DailyReminder promises **healthy breaks that keep you productive**: a Chrome ext
 | Author / BA | Evelyn |
 | Version | 0.2 (decisions from Q&A added, see change log) |
 | Date | 2026-12-11 |
-| Reviewers | \[TODO\] who will review it (a mentor, a classmate, 2-3 UAT testers) |
+| Reviewers | Evelyn's friends and colleagues (also the UAT testers) |
 | Status | Draft |
 
 *Hint: raise the version each time you change scope (0.2, 0.3...) and add one line to a change log at the bottom. Reviewers love seeing that you manage versions.*
@@ -60,7 +60,7 @@ The product succeeds when users actually take the breaks and stay productive, no
 | --- | --- | --- |
 | Evelyn | Product owner, BA, Testers | A clear, testable product for the MoMo AI Talent portfolio |
 | Desk workers and students (target users) | End users | Breaks that help, not nag; quick setup; privacy |
-| UAT testers (friends, colluages) | Testers | Simple test scripts; a build they can install |
+| UAT testers (friends, colleagues) | Testers | Simple test scripts; a build they can install |
 | AI provider (Claude API, called directly with each user's own key) | External service | Gets only anonymous context; usage stays within budget |
 
 **Target user persona:** Evelyn* , 21, BA in Ho Chi Minh City, 9 hours at a laptop, wants to drink 2 L a day . *
@@ -331,4 +331,4 @@ A task's quadrant comes only from the two yes/no flags the user sets. Tasks are 
 | Version | Date | Change |
 | --- | --- | --- |
 | 0.1 | 2026-12-10 | Prefilled draft. |
-| 0.2 | 2026-12-11 | Added Evelyn's decisions from the Q&A: starter reminders and defaults (BR-01), countdown (BR-02), notification buttons (BR-04), several quiet-hour windows (BR-06), water defaults (BR-08), milestone cheer-up notes (BR-10), weight optional (BR-11), note after Done only (BR-13), custom names never sent (BR-15), note language setting (new BR-35), 7-day view confirmed (BR-17), mood check (new BR-36), BR-20 and BR-23 moved to Should, timer starts on Start (BR-22). Rules updated: RU-01 to RU-06, RU-07 (goal only, no limits), RU-08 (user-set period, min 20), RU-10 (four boxes), RU-11, RU-15 (keep 7 days). NFR-04 and NFR-08 clarified. Stakeholder line no longer mentions a proxy. Open questions answered. Later the same day: OBJ-2 target set to 5 of 7 days a week (matches the executive summary); BR-35 and BR-36 confirmed as Should. |
+| 0.2 | 2026-12-11 | Added Evelyn's decisions from the Q&A: starter reminders and defaults (BR-01), countdown (BR-02), notification buttons (BR-04), several quiet-hour windows (BR-06), water defaults (BR-08), milestone cheer-up notes (BR-10), weight optional (BR-11), note after Done only (BR-13), custom names never sent (BR-15), note language setting (new BR-35), 7-day view confirmed (BR-17), mood check (new BR-36), BR-20 and BR-23 moved to Should, timer starts on Start (BR-22). Rules updated: RU-01 to RU-06, RU-07 (goal only, no limits), RU-08 (user-set period, min 20), RU-10 (four boxes), RU-11, RU-15 (keep 7 days). NFR-04 and NFR-08 clarified. Stakeholder line no longer mentions a proxy. Open questions answered. Later the same day: OBJ-2 target set to 5 of 7 days a week (matches the executive summary); BR-35 and BR-36 confirmed as Should. Reviewers set to Evelyn's friends and colleagues. |
