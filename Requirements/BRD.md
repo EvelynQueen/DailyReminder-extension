@@ -49,7 +49,7 @@ The product succeeds when users actually take the breaks and stay productive, no
 | ID | Objective | Metric (how it is measured) | Target |
 | --- | --- | --- | --- |
 | OBJ-1 | Keep physical health good during work | % of reminders acted on = (Done + Snoozed-then-Done) ÷ reminders shown | &#32;≥ 70% |
-| OBJ-2 | Keep users hydrated | Days the water goal is hit ÷ active days | 4 of 5 workdays |
+| OBJ-2 | Keep users hydrated | Days the water goal is hit ÷ active days | 5 of 7 days a week |
 | OBJ-3 | Keep users working effectively | % of tasks finished within their estimate | >= 70% |
 | OBJ-4 | Keep mental health good | Self-rated mood or energy at end of day (1-5) in the daily summary | average ≥ 3.5 |
 | OBJ-5 | Avoid reminder fatigue | % of users who still have reminders on after 7 days | ≥ 80% |
@@ -331,4 +331,4 @@ A task's quadrant comes only from the two yes/no flags the user sets. Tasks are 
 | Version | Date | Change |
 | --- | --- | --- |
 | 0.1 | 2026-12-10 | Prefilled draft. |
-| 0.2 | 2026-12-11 | Added Evelyn's decisions from the Q&A: starter reminders and defaults (BR-01), countdown (BR-02), notification buttons (BR-04), several quiet-hour windows (BR-06), water defaults (BR-08), milestone cheer-up notes (BR-10), weight optional (BR-11), note after Done only (BR-13), custom names never sent (BR-15), note language setting (new BR-35), 7-day view confirmed (BR-17), mood check (new BR-36), BR-20 and BR-23 moved to Should, timer starts on Start (BR-22). Rules updated: RU-01 to RU-06, RU-07 (goal only, no limits), RU-08 (user-set period, min 20), RU-10 (four boxes), RU-11, RU-15 (keep 7 days). NFR-04 and NFR-08 clarified. Stakeholder line no longer mentions a proxy. Open questions answered. |
+| 0.2 | 2026-12-11 | Added Evelyn's decisions from the Q&A: starter reminders and defaults (BR-01), countdown (BR-02), notification buttons (BR-04), several quiet-hour windows (BR-06), water defaults (BR-08), milestone cheer-up notes (BR-10), weight optional (BR-11), note after Done only (BR-13), custom names never sent (BR-15), note language setting (new BR-35), 7-day view confirmed (BR-17), mood check (new BR-36), BR-20 and BR-23 moved to Should, timer starts on Start (BR-22). Rules updated: RU-01 to RU-06, RU-07 (goal only, no limits), RU-08 (user-set period, min 20), RU-10 (four boxes), RU-11, RU-15 (keep 7 days). NFR-04 and NFR-08 clarified. Stakeholder line no longer mentions a proxy. Open questions answered. Later the same day: OBJ-2 target set to 5 of 7 days a week (matches the executive summary); BR-35 and BR-36 confirmed as Should. |
