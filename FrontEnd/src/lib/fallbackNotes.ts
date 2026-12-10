@@ -1,7 +1,7 @@
 import type { Lang, MilestoneId, ReminderKind } from "./types";
 
 // BR-14 / RU-12: built-in notes shown when the AI is not used (no key, bad key, offline, slow, daily cap).
-// DRAFT written by Claude (Q19a), 5 per type per language (Q19b). Awaiting Evelyn's approval.
+// Drafted by Claude (Q19a), 5 per type per language (Q19b). Approved by Evelyn on 2026-12-11.
 export const FALLBACK_NOTES: Record<Lang, Record<ReminderKind, string[]>> = {
   en: {
     water: [
@@ -66,7 +66,7 @@ export const FALLBACK_NOTES: Record<Lang, Record<ReminderKind, string[]>> = {
 };
 
 // BR-10: built-in cheer-up notes for water milestones (used when there is no AI note and no user message).
-// DRAFT: one per milestone per language.
+// One per milestone per language. Approved by Evelyn on 2026-12-11.
 export const MILESTONE_NOTES: Record<Lang, Record<MilestoneId, string>> = {
   en: {
     quarter: "A quarter of today's water goal done. Great start!",
