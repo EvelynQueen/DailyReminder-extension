@@ -1,0 +1,106 @@
+import { describe, expect, it } from "vitest";
+import { applyMissed, applySkip, applySnooze, applySnoozeReturn, applyStartBreak, recordShown } from "../src/lib/reminderActions";
+import { DEFAULT_SNOOZE_MIN, MAX_SNOOZES, RESPONSE_WINDOW_MIN, defaultReminders, newCustomReminder, validateReminder } from "../src/lib/reminders";
+import { newDay } from "../src/lib/day";
+import { defaultWaterSettings } from "../src/lib/water";
+import type { Occurrence, ReminderKind } from "../src/lib/types";
+
+const occ = (kind: ReminderKind = "water", over: Partial<Occurrence> = {}): Occurrence => ({
+  id: "o1", reminderId: kind, kind, name: "x", durationSec: 60, note: "", shownAt: 0, askedAt: 0, returnAt: null,
+  snoozeCount: 0, status: "pending", milestone: null, ...over,
+});
+const day = () => newDay("2026-12-11", 2000);
+const water = defaultWaterSettings();
+
+describe("F1 health reminders", () => {
+  it("BR-01 / Q5: water, stand up and look away exist at install and start turned off", () => {
+    const list = defaultReminders();
+    expect(list.map((r) => r.kind)).toEqual(["water", "stand", "eyes"]);
+    expect(list.every((r) => !r.enabled)).toBe(true);
+    expect(list.map((r) => [r.cycleMin, r.durationSec])).toEqual([[45, 60], [45, 120], [20, 20]]);
+  });
+
+  it("BR-01 / Q4: a custom reminder keeps the name the user typed", () => {
+    const r = newCustomReminder("c1", "  Stretch wrists ", 30, 60, "");
+    expect(r.kind).toBe("custom");
+    expect(r.name).toBe("Stretch wrists");
+  });
+
+  it("BR-02: a reminder needs a valid cycle and break duration", () => {
+    const r = defaultReminders()[0];
+    expect(validateReminder(r)).toEqual([]);
+    expect(validateReminder({ ...r, cycleMin: 0 }).length).toBeGreaterThan(0);
+    expect(validateReminder({ ...r, durationSec: 0 }).length).toBeGreaterThan(0);
+    expect(validateReminder({ ...newCustomReminder("c", "", 30, 60, "") }).length).toBeGreaterThan(0);
+  });
+
+  it("RU-02 snooze time must be shorter than the cycle", () => {
+    const r = defaultReminders()[2]; // look away, cycle 20
+    expect(validateReminder({ ...r, snoozeMin: 20 })).toContain("Snooze must be shorter than the cycle (RU-02).");
+    expect(validateReminder({ ...r, snoozeMin: 5 })).toEqual([]);
+  });
+
+  it("RU-02 default snooze is 5 minutes and the limit is 2 snoozes", () => {
+    expect(DEFAULT_SNOOZE_MIN).toBe(5);
+    expect(MAX_SNOOZES).toBe(2);
+    expect(defaultReminders().every((r) => r.snoozeMin === 5)).toBe(true);
+  });
+
+  it("RU-01 Done on a water reminder adds the amount per drink to today's total", () => {
+    const res = applyStartBreak(day(), occ("water"), water)!;
+    expect(res.day.waterMl).toBe(250);
+    expect(res.day.done).toBe(1);
+    expect(res.occ.status).toBe("done");
+  });
+
+  it("RU-01 Done on a stand-up reminder counts the break but adds no water", () => {
+    const res = applyStartBreak(day(), occ("stand"), water)!;
+    expect(res.day.done).toBe(1);
+    expect(res.day.waterMl).toBe(0);
+    expect(res.day.byReminder.stand.done).toBe(1);
+  });
+
+  it("RU-02 the first snooze brings the reminder back later", () => {
+    const res = applySnooze(day(), occ())!;
+    expect(res.outcome).toBe("snoozed");
+    expect(res.day.snoozed).toBe(1);
+    expect(res.occ.status).toBe("snoozed");
+    expect(applySnoozeReturn(res.occ)!.status).toBe("pending");
+  });
+
+  it("RU-02 snooze turns into Skipped on the 2nd snooze (Q8a)", () => {
+    const res = applySnooze(day(), occ("water", { snoozeCount: 1 }))!;
+    expect(res.outcome).toBe("skipped");
+    expect(res.day.skipped).toBe(1);
+    expect(res.day.snoozed).toBe(0);
+    expect(res.day.waterMl).toBe(0);
+  });
+
+  it("RU-03 Missed: no answer records Missed and adds no water", () => {
+    const res = applyMissed(day(), occ("water"))!;
+    expect(res.day.missed).toBe(1);
+    expect(res.day.waterMl).toBe(0);
+    expect(res.occ.status).toBe("missed");
+    expect(RESPONSE_WINDOW_MIN).toBe(5);
+  });
+
+  it("RU-04 Skipped: closing the reminder records Skipped and adds no water", () => {
+    const res = applySkip(day(), occ("water"))!;
+    expect(res.day.skipped).toBe(1);
+    expect(res.day.waterMl).toBe(0);
+    expect(res.occ.status).toBe("skipped");
+  });
+
+  it("BR-04 / BR-05: an answered reminder can't be answered again", () => {
+    const done = occ("water", { status: "done" });
+    expect(applySkip(day(), done)).toBeNull();
+    expect(applyMissed(day(), done)).toBeNull();
+    expect(applySnooze(day(), done)).toBeNull();
+    expect(applyStartBreak(day(), done, water)).toBeNull();
+  });
+
+  it("Q16: each first appearance is counted for 'done vs shown today'", () => {
+    const d = recordShown(recordShown(day(), "stand"), "stand");
+    expect(d.byReminder.stand).toEqual({ shown: 2, done: 0 });
+  });
+});

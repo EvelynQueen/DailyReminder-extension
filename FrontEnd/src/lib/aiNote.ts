@@ -1,0 +1,165 @@
+import { dayPeriod, type DayPeriod } from "./time";
+import { formatMl } from "./water";
+import { MILESTONE_NOTES, pickFallback } from "./fallbackNotes";
+import type { KeyStatus, Lang, MilestoneId, ReminderKind } from "./types";
+
+// F4 AI-suggested note.
+export const AI_MODEL = "claude-haiku-5-5"; // Q20
+export const AI_DAILY_CAP = 20; // NFR-04
+export const AI_TIMEOUT_MS = 3000; // NFR-03
+export const MAX_NOTE_WORDS = 30; // NFR-08
+
+/**
+ * NFR-02 / RU-11: the ONLY fields that ever leave the device.
+ * No name, notes, tasks, quotes, weight or custom reminder names (BR-15, BR-26, Q16a).
+ */
+export interface NoteContext {
+  reminderType: "water" | "stand up" | "look away" | "custom break";
+  action: "done";
+  progress: string;
+  timeOfDay: DayPeriod;
+  milestone: MilestoneId | null;
+  language: Lang;
+}
+
+const TYPE_LABEL: Record<ReminderKind, NoteContext["reminderType"]> = {
+  water: "water",
+  stand: "stand up",
+  eyes: "look away",
+  custom: "custom break",
+};
+
+export interface NoteContextInput {
+  /** Only `kind` is read. The whole reminder may be passed in; its name and note are ignored. */
+  reminder: { kind: ReminderKind };
+  stats: { done: number; shown: number };
+  water: { waterMl: number; goalMl: number };
+  milestone: MilestoneId | null;
+  now: Date;
+  language: Lang;
+}
+
+// RU-11: context = reminder type, action taken, today's progress, time of day.
+// Q16: water uses "1,500 of 2,000 ml"; other types use "3 of 5 done today".
+export function buildNoteContext(input: NoteContextInput): NoteContext {
+  const { reminder, stats, water, milestone, now, language } = input;
+  const progress =
+    reminder.kind === "water"
+      ? `${formatMl(water.waterMl)} of ${formatMl(water.goalMl)}`
+      : `${stats.done} of ${stats.shown} done today`;
+  return { reminderType: TYPE_LABEL[reminder.kind], action: "done", progress, timeOfDay: dayPeriod(now), milestone, language };
+}
+
+const MILESTONE_TEXT: Record<MilestoneId, string> = {
+  quarter: "reached a quarter of today's water goal",
+  third: "reached one third of today's water goal",
+  half: "reached half of today's water goal",
+  goal: "reached today's full water goal",
+};
+
+// NFR-08: short, positive, no medical advice. Q15: English or Vietnamese.
+export function buildPrompt(ctx: NoteContext): { system: string; user: string } {
+  const language = ctx.language === "vi" ? "Vietnamese" : "English";
+  const system = [
+    "You write one short, warm, encouraging note for a person who just finished a health break during their workday.",
+    `Rules: at most ${MAX_NOTE_WORDS} words. Positive tone. No medical advice, no diagnosis, no health claims or numbers about health.`,
+    "Do not ask questions. Do not use hashtags or emojis.",
+    `Write in ${language}. Reply with the note only.`,
+  ].join("\n");
+  const lines = [
+    `Reminder type: ${ctx.reminderType}`,
+    `Action: ${ctx.action}`,
+    `Today's progress: ${ctx.progress}`,
+    `Time of day: ${ctx.timeOfDay}`,
+  ];
+  if (ctx.milestone) lines.push(`Milestone: the person just ${MILESTONE_TEXT[ctx.milestone]}. Cheer them on.`);
+  return { system, user: lines.join("\n") };
+}
+
+export function countWords(text: string): number {
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
+// NFR-08 / Q18: keep the reply if it has 30 words or fewer; otherwise cut at the last full sentence
+// that fits. If not even one sentence fits, return null (a fallback note is shown instead).
+export function trimToWords(text: string, max = MAX_NOTE_WORDS): string | null {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (!clean) return null;
+  if (countWords(clean) <= max) return clean;
+  const sentences = clean.match(/[^.!?]+[.!?]+["')\]]*/g) ?? [];
+  let kept = "";
+  for (const s of sentences) {
+    const candidate = `${kept} ${s.trim()}`.trim();
+    if (countWords(candidate) > max) break;
+    kept = candidate;
+  }
+  return kept || null;
+}
+
+export type ModelResult =
+  | { ok: true; text: string }
+  | { ok: false; reason: "key_rejected" | "timeout" | "refused" | "error" };
+
+export interface NoteDeps {
+  callModel: (prompt: { system: string; user: string }, apiKey: string) => Promise<ModelResult>;
+  random: () => number;
+  timeoutMs?: number;
+}
+
+export interface NoteRequest {
+  ctx: NoteContext;
+  kind: ReminderKind;
+  apiKey: string | null;
+  keyStatus: KeyStatus;
+  aiCallsToday: number;
+  quiet: boolean;
+  /** BR-10 / Q13: the user's own cheer-up message, used for milestones when the AI isn't used. */
+  userCheer: string;
+}
+
+export interface NoteResult {
+  text: string | null;
+  source: "ai" | "fallback" | "user" | "none";
+  /** True when an AI call was made (counts toward the 20/day cap, NFR-04). */
+  usedCall: boolean;
+  /** RU-22: the provider rejected the key; stop AI calls and ask the user to check Settings. */
+  keyRejected: boolean;
+}
+
+/** NFR-03: resolves to "timeout" if the promise takes longer than `ms`. */
+export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | "timeout"> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve("timeout"), ms);
+    promise.then(
+      (value) => { clearTimeout(timer); resolve(value); },
+      () => { clearTimeout(timer); resolve("timeout"); },
+    );
+  });
+}
+
+function offlineNote(req: NoteRequest, random: () => number): Pick<NoteResult, "text" | "source"> {
+  if (req.ctx.milestone) {
+    const own = req.userCheer.trim();
+    if (own) return { text: own, source: "user" };
+    return { text: MILESTONE_NOTES[req.ctx.language][req.ctx.milestone], source: "fallback" };
+  }
+  return { text: pickFallback(req.kind, req.ctx.language, random), source: "fallback" };
+}
+
+// BR-13 / BR-14 / BR-33 / RU-12 / RU-22 / NFR-03 / NFR-04 / RU-06: get the note shown after Done.
+export async function getNote(req: NoteRequest, deps: NoteDeps): Promise<NoteResult> {
+  if (req.quiet) return { text: null, source: "none", usedCall: false, keyRejected: false }; // RU-06
+  const noAi = !req.apiKey || req.keyStatus === "rejected" || req.aiCallsToday >= AI_DAILY_CAP;
+  if (noAi) return { ...offlineNote(req, deps.random), usedCall: false, keyRejected: false };
+
+  const result = await withTimeout(deps.callModel(buildPrompt(req.ctx), req.apiKey as string), deps.timeoutMs ?? AI_TIMEOUT_MS);
+  if (result !== "timeout" && result.ok) {
+    const trimmed = trimToWords(result.text);
+    if (trimmed) return { text: trimmed, source: "ai", usedCall: true, keyRejected: false };
+  }
+  const keyRejected = result !== "timeout" && !result.ok && result.reason === "key_rejected";
+  return { ...offlineNote(req, deps.random), usedCall: true, keyRejected };
+}
+
+/** RU-22: shown with fallback notes while the key is rejected. UI text stays English (Q15a). */
+export const KEY_PROBLEM_MESSAGE = "Your API key was rejected. Please check it in Settings.";

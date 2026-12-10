@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+/* NFR-07: visible keyboard focus everywhere; colours chosen for WCAG AA contrast. */
+:focus-visible {
+  outline: 3px solid #0f766e;
+  outline-offset: 2px;
+}
+
+body {
+  background: #ffffff;
+  color: #0f172a;
+}
