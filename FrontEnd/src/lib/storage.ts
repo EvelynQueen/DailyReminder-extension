@@ -3,6 +3,7 @@ import type {
   KeyStatus,
   MoodNotifState,
   Occurrence,
+  PopupState,
   Profile,
   Quote,
   QuoteState,
@@ -30,6 +31,7 @@ export interface StoreShape {
   apiKey: string;
   keyStatus: KeyStatus;
   moodNotif: MoodNotifState;
+  popup: PopupState;
 }
 
 export type StoreKey = keyof StoreShape;

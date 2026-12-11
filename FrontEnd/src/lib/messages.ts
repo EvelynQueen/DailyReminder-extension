@@ -6,6 +6,7 @@ export type Request =
   | { type: "getNote"; occurrenceId: string }
   | { type: "testKey" }
   | { type: "rateMood"; index: number; rating: number }
+  | { type: "popupAction"; cardId: string; action: "start" | "snooze" | "skip" | "close" }
   | { type: "tourEnded" }
   | { type: "logWater"; amountMl: number }
   | { type: "subtractWater"; amountMl: number };

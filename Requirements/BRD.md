@@ -17,7 +17,7 @@ DailyReminder promises **healthy breaks that keep you productive**: a Chrome ext
 | --- | --- |
 | Project | DailyReminder (Chrome extension) |
 | Author / BA | Evelyn |
-| Version | 0.5 (F12 task countdown, pause, done and redo; approved by Evelyn) |
+| Version | 0.6 (F13 delete task, F14 centred pop-up window; approved by Evelyn) |
 | Date | 2026-12-11 |
 | Reviewers | Evelyn's friends and colleagues (also the UAT testers) |
 | Status | Draft |
@@ -84,6 +84,8 @@ Scope is ranked with MoSCoW so the health promise ships first: reminders and the
 | F8 | Bring your own API key: each user enters their own AI key to turn on AI notes | Must | The extension runs independently on each device; F4 needs a key to work |
 | F9 | Undo water log, with the amount per water reminder recalculated after every add or remove | Must | Mistakes in the water log must be fixable, and the remaining drinks should spread the rest of the goal over the day |
 | F10 | Mood check-ins: rate mood 1-5 at 3 checkpoints a day, see the daily average and the trend | Should | Supports mental health (OBJ-4) with more than one data point a day |
+| F13 | Delete a task (done or not), after a confirmation | Should | Lets the user clean up the task list |
+| F14 | Centred pop-up window: every reminder, mood check-in, task break suggestion and quote appears in a small window in the middle of the Chrome window, instead of a corner notification | Must | Reminders are easy to miss in the corner; the core promise (F1) depends on being seen |
 | F12 | Task countdown: countdown clock, pause and resume, done tasks crossed out, redo, and a list for overdue or undated tasks | Should | Lets the user pause work for a break and see what is done today |
 | F11 | Task quick-win sorting: sort tasks by quadrant, then estimate, then due date; label quick wins | Should | Helps the user pick short tasks that fit between breaks |
 
@@ -114,7 +116,7 @@ Scope is ranked with MoSCoW so the health promise ships first: reminders and the
 | BR-01 | The user can create reminders of type water, stand up, look away, or a custom reminder with a name they type (custom reminders use general fallback notes). Water, stand up and look away are ready-made at install and start turned **off**. Defaults: water every 45 min, 1-min break; stand up every 45 min, 2-min break; look away every 20 min, 20-sec break. | Must | Idea |
 | BR-02 | Each reminder has a cycle period (how often), a break duration (how long), and an optional note. The break duration is shown as a countdown in a small break window. | Must | Idea |
 | BR-03 | The user can turn each reminder on or off and edit it at any time. | Must | Draft |
-| BR-04 | When a reminder fires, a notification shows two buttons: **Start break** (= Done, RU-01) and **Snooze** (RU-02). Closing the notification (X) = Skip (RU-04). Start break opens a small window with the countdown; when it ends, a Done button shows the note (BR-13). | Must | Review |
+| BR-04 | When a reminder fires, the centred pop-up window (BR-57) shows three buttons: **Start break** (= Done, RU-01), **Snooze** (RU-02) and **Skip** (RU-04). Closing the window (X) = Skip. Start break shows the countdown; when it ends, a Done button shows the note (BR-13). *(Changed in v0.6: was a corner notification with two buttons.)* | Must | Review |
 | BR-05 | A reminder with no response is recorded as Missed (see rule RU-03). | Must | Review |
 | BR-06 | The user can set quiet hours when no reminders or quotes appear. The user can add several windows; each repeats every day or on chosen weekdays. There are no default quiet hours. | Must | Review |
 | BR-07 | The system never shows more than the maximum reminders per hour (RU-05). | Must | Review |
@@ -202,7 +204,7 @@ Scope is ranked with MoSCoW so the health promise ships first: reminders and the
 | ID | Requirement | Priority |
 | --- | --- | --- |
 | BR-41 | The user rates their mood from 1 to 5 on an emoji scale at 3 checkpoints a day: 1 😫, 2 😕, 3 😐, 4 😊, 5 🤩. Default checkpoints are 09:00, 14:00 and 20:00. The user can change them in a "Mood check-ins" group on the Settings screen; the times must be in order (first < second < third) and all different. These check-ins replace BR-36. | Should |
-| BR-42 | A notification appears at each checkpoint with two buttons: **Rate mood** (opens a small window with the 5 emojis) and **Snooze** (RU-27). The user can also rate an open checkpoint from the Summary screen. A checkpoint that is not rated in time is stored as "skipped", never as 0 (RU-26). | Should |
+| BR-42 | At each checkpoint the centred pop-up window (BR-57) shows the 5 emojis to rate right away, and **Snooze** (RU-27). *(Changed in v0.6: was a notification with "Rate mood" and "Snooze".)* The user can also rate an open checkpoint from the Summary screen. A checkpoint that is not rated in time is stored as "skipped", never as 0 (RU-26). | Should |
 | BR-43 | The Summary screen shows today's 3 check-ins (emoji, "skipped" or "not yet"), today's mood average with one decimal and the nearest emoji (RU-28), and a trend arrow versus yesterday (RU-29). The 7-day view shows each day's average. | Should |
 | BR-44 | Today's latest mood rating (a number 1-5 only) is sent with the AI note context after a reminder (NFR-02, RU-11). If there is no rating today, no mood is sent. Without an AI note (no key, offline, slow, daily cap), built-in notes are shown; when today's latest mood is 1 or 2, gentler built-in notes are used (5 per language, drafted by Claude for Evelyn's approval). | Should |
 | BR-45 | Mood screens show this note: *"Mood check-ins are for your own reflection, not medical advice. If you often feel low, talk to someone you trust or a health professional."* | Should |
@@ -226,6 +228,20 @@ Scope is ranked with MoSCoW so the health promise ships first: reminders and the
 | BR-53 | A finished task stays visible, crossed out, at the bottom of its quadrant box until midnight, and still counts as done in the summary (RU-34). | Should |
 | BR-54 | The user can **Redo** a finished task: it starts fresh (RU-35). | Should |
 | BR-55 | The quadrant boxes show unfinished tasks whose due date is today or later. Unfinished tasks that are overdue or have no due date are shown in a list **"Overdue or no due date"** below the boxes (RU-36). | Should |
+
+**F13 Delete a task (Should)**
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| BR-56 | The user can delete any task, done or not. The app first asks "Delete <task>?" with **Delete** and **Cancel** (RU-37). | Should |
+
+**F14 Centred pop-up window (Must)**
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| BR-57 | Break reminders, mood check-ins, task break suggestions and quotes appear in a small DailyReminder window **in the middle of the Chrome window**, on top, on any tab, even when the extension popup is closed. No corner notification is shown (RU-38). | Must |
+| BR-58 | When several items come at the same time (e.g. merged reminders, RU-05, or a quote), they are shown as separate cards stacked in **one** window; each card keeps its own buttons and is counted separately (RU-39). | Must |
+| BR-59 | Task break suggestions (RU-13) and quotes (RU-08) appear as cards with a **Close** button (RU-39). | Must |
 
 ## 8. Non-functional requirements
 
@@ -251,7 +267,7 @@ Business rules are the exact policies the product must follow. Numbers marked \[
 | RU-01 | **Done:** the break is counted as taken. Pressing **Start break** counts as Done straight away, even if the user closes the break window early or never taps Done; the Done tap only closes the countdown and shows the note. For water reminders, the amount per water reminder (RU-24) is added to today's total. |
 | RU-02 | **Snooze:** the reminder returns after 5 minutes by default, or a user-configured interval (must be < full cycle time) for each reminder. A reminder can be snoozed at most 2 times: the 1st snooze brings it back; the 2nd snooze records it as Skipped straight away. |
 | RU-03 | **Missed:** a reminder receives no response (no tap, snooze, or skip) within the response window of **5 minutes** and closes itself automatically.  For water reminders, the amount per drink is not added to today's total. |
-| RU-04 | **Skipped:** the user actively dismisses the reminder (by closing the notification with X, or by using the 2nd snooze) without completing the break; it is recorded, and the next cycle starts as normal.  For water reminders, the amount per drink is not added to today's total. |
+| RU-04 | **Skipped:** the user actively dismisses the reminder (with the Skip button, by closing the pop-up window with X, or by using the 2nd snooze) without completing the break; it is recorded, and the next cycle starts as normal.  For water reminders, the amount per drink is not added to today's total. |
 | RU-05 | At most 3 reminders may appear within any 60-minute window. If two reminders are due within 5 minutes of each other, they merge into a single combined break. A merged break uses **one** of the 3 slots, but each reminder in it still shows as its own notification and is started and counted separately. A reminder that would go over the limit waits and shows as soon as a slot is free. |
 | RU-06 | No reminders, AI notes, or quotes appear during quiet hours. A reminder due during quiet hours is not shown and not recorded. Cycles resume automatically once quiet hours end, starting fresh from the end time (e.g. quiet hours end at 13:00 and the cycle is 45 min, so the next reminder comes at 13:45). |
 | RU-23 | **Manual drink:** after water is added or subtracted by hand (BR-37, BR-38), the water reminder's cycle restarts from that moment; the cycle length itself does not change (e.g. every 45 min, so the next water reminder comes 45 min later). If a water reminder is waiting for an answer, the manual drink answers it: the notification closes and is recorded as Done, and the water is added only once. If the drink reaches a milestone (BR-10), a cheer-up note is shown in the popup: AI note first (counts toward the 20 daily calls, NFR-04), otherwise the user's own message, otherwise a built-in note. No note during quiet hours (RU-06). |
@@ -329,7 +345,7 @@ A task's quadrant comes only from the two yes/no flags the user sets. Tasks are 
 | ID | Rule |
 | --- | --- |
 | RU-26 | A mood rating is a whole number from 1 to 5. A checkpoint can be rated until the next checkpoint time; the last checkpoint of the day until midnight. After that an unrated checkpoint is stored as **skipped**, never 0, and is left out of averages. |
-| RU-27 | A mood check-in notification follows RU-02 (snooze returns after 5 min; the 2nd snooze closes it) and RU-03 (closes itself after 5 min with no answer). Closing the notification does not skip the checkpoint: it can still be rated until the RU-26 deadline. A checkpoint inside quiet hours (RU-06) shows when quiet hours end, if that is before its RU-26 deadline; otherwise it is skipped. Mood check-ins do not count toward the 3-per-hour limit (RU-05). |
+| RU-27 | A mood check-in in the pop-up window follows RU-02 (snooze returns after 5 min; the 2nd snooze closes it) and RU-03 (closes itself after 5 min with no answer). Closing it does not skip the checkpoint: it can still be rated until the RU-26 deadline. A checkpoint inside quiet hours (RU-06) shows when quiet hours end, if that is before its RU-26 deadline; otherwise it is skipped. Mood check-ins do not count toward the 3-per-hour limit (RU-05). |
 | RU-28 | **Daily mood average** = mean of today's rated checkpoints, shown with one decimal (e.g. 3.7) and the emoji of the nearest whole number (.5 rounds up). Skipped checkpoints are not counted. With no ratings there is no average. |
 | RU-29 | **Trend** = today's average compared with yesterday's, both with one decimal: higher = up, lower = down, equal = same (any difference counts). No trend is shown if either day has no ratings. |
 
@@ -350,6 +366,19 @@ A task's quadrant comes only from the two yes/no flags the user sets. Tasks are 
 | RU-35 | **Redo:** the task is no longer done; its clock resets to the full estimate (not started, no running time). If it was finished today, today's "tasks done" count goes down by 1; finishing it again counts again. |
 | RU-36 | **List below the boxes ("Overdue or no due date"):** unfinished tasks whose due date is before today come first (oldest due date first), then unfinished tasks with no due date. Within each group, tasks follow RU-30 (quadrant, then estimate, then order added). Each task shows its quadrant. A task due today is not overdue. |
 
+**Delete a task (F13)**
+
+| ID | Rule |
+| --- | --- |
+| RU-37 | **Delete:** after the user confirms, the task is removed for good (no undo). A running task's clock and break suggestions stop. If the task was finished today, today's "tasks done" count goes down by 1 (like Redo, RU-35). Cancel keeps the task as it was. |
+
+**Centred pop-up window (F14)**
+
+| ID | Rule |
+| --- | --- |
+| RU-38 | **Pop-up window:** opens centred on the current Chrome window, on top and focused. A break reminder card has **Start break**, **Snooze** and **Skip** (BR-04); a mood card has the 5 emojis and **Snooze** (BR-42). Closing the window with X = **Skip** for every break reminder still waiting in it (RU-04); a mood check-in stays rateable (RU-27). With no answer for 5 minutes, a break reminder card counts as **Missed** (RU-03) and a mood card closes (RU-27). The window closes when its last card is answered or closed. Quiet hours (RU-06), the 3-per-hour limit (RU-05) and the tour (RU-20) work as before. The "notifications" permission is no longer needed. |
+| RU-39 | **Several at once:** a new item that comes while the window is open is added as a new card to the same window. Task break suggestion and quote cards have a Close button and close by themselves after 5 minutes. |
+
 ## 10. Assumptions, constraints and dependencies
 
 | Type | Item |
@@ -361,7 +390,7 @@ A task's quadrant comes only from the two yes/no flags the user sets. Tasks are 
 | Constraint | Chrome extension (Manifest V3); no backend database; data stays local. |
 | Constraint | AI budget is limited (see NFR-04). |
 | Dependency | Each user's own AI API key (Claude; notes use the Claude Haiku 5.5 model for low cost and speed). The extension calls the AI provider directly from the user's device; there is no shared server. |
-| Dependency | Chrome notifications must be allowed by the user and the operating system. |
+| Dependency | ~~Chrome notifications must be allowed by the user and the operating system.~~ Since v0.6 reminders use a centred pop-up window (F14), so Windows/Chrome notification settings no longer matter. Chrome must be open. |
 
 ## 11. Risks
 
@@ -437,3 +466,4 @@ A task's quadrant comes only from the two yes/no flags the user sets. Tasks are 
 | 0.3 | 2026-12-11 | New BR-37 (log a drink by hand: + amount per drink, or type an amount; Should) and RU-23 (manual drink restarts the water cycle, answers a waiting water reminder as Done, milestone cheer-up note in the popup). |
 | 0.4 | 2026-12-11 | New features F9 undo water log (Must; BR-38 to BR-40, RU-24, RU-25), F10 mood check-ins (Should; BR-41 to BR-46, RU-26 to RU-29) and F11 task quick-win sorting (Should; BR-47 to BR-50, RU-30, RU-31), with Evelyn's answers to Q-A1 to Q-C4. Changed: BR-36 replaced by the check-ins; OBJ-4 uses the check-in average; BR-08, BR-09, RU-01 and RU-23 updated for the calculated water amount and the − button; BR-15, NFR-02 and RU-11 now allow today's latest mood (number 1-5) in the AI context; NFR-01 lists mood data; RU-10 sorts inside each box. |
 | 0.5 | 2026-12-11 | New feature F12 task countdown (Should; BR-51 to BR-55, RU-32 to RU-36): countdown clock with "over" time, pause/resume (one task at a time), done tasks crossed out until midnight, Redo, and an "Overdue or no due date" list below the boxes. Changed: BR-22 and RU-13 (running time only, no suggestions while paused), BR-49 and RU-10 text. Replaces the Q25a decision of no Pause. |
+| 0.6 | 2026-12-11 | New F13 delete a task (Should; BR-56, RU-37) and F14 centred pop-up window (Must; BR-57 to BR-59, RU-38, RU-39). Changed: BR-04 (3 buttons in the window, X = Skip), BR-42 (rate in the window), RU-04, RU-27, and the notifications dependency. Replaces the Q7 decision of a corner notification. |

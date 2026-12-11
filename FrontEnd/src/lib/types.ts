@@ -94,6 +94,19 @@ export interface MoodEntry {
   skipped: boolean;
 }
 
+/** F14 (BR-57 to BR-59): one card in the centred pop-up window. */
+export type PopupCard =
+  | { kind: "reminder"; id: string; occurrenceId: string; addedAt: number }
+  | { kind: "mood"; id: string; index: number; addedAt: number }
+  | { kind: "suggestion"; id: string; taskTitle: string; addedAt: number }
+  | { kind: "quote"; id: string; text: string; addedAt: number };
+
+/** F14: what the pop-up window shows, and which Chrome window it is. */
+export interface PopupState {
+  cards: PopupCard[];
+  windowId: number | null;
+}
+
 /** RU-27: snoozes and re-show times of today's mood check-in notifications. */
 export interface MoodNotifState {
   date: string;

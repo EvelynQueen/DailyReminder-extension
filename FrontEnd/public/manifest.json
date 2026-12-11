@@ -21,6 +21,6 @@
     "service_worker": "background.js",
     "type": "module"
   },
-  "permissions": ["storage", "alarms", "notifications"],
+  "permissions": ["storage", "alarms"],
   "host_permissions": ["https://api.anthropic.com/*"]
 }

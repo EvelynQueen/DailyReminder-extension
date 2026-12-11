@@ -142,6 +142,13 @@ export function redoTask(t: Task): Task {
   return { ...t, doneAt: null, startedAt: null, runMs: 0, runningSince: null };
 }
 
+// RU-37 / BR-56: delete a task for good (done or not), after the user confirmed in the UI.
+// A running task's clock and break suggestions stop because the task is gone (the background rebuilds its timers);
+// a task finished today no longer counts in "tasks done" (tasksDoneOn counts the task list, BR-16).
+export function deleteTask(tasks: Task[], id: string): Task[] {
+  return tasks.filter((t) => t.id !== id);
+}
+
 // RU-13: when running time passes the estimate, suggest a break once, then every 30 minutes of running time.
 export const REPEAT_SUGGEST_MIN = 30;
 

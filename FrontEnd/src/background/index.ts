@@ -3,18 +3,13 @@ import {
   handleAlarm,
   handleGetNote,
   handleLogWater,
-  handleSubtractWater,
-  handleMoodRateButton,
-  handleMoodSnooze,
+  handlePopupAction,
+  handlePopupClosed,
   handleRateMood,
-  handleSkip,
-  handleSnooze,
-  handleStartBreak,
+  handleSubtractWater,
   handleTestKey,
   handleTourEnded,
   initDefaults,
-  moodIndexFromNotification,
-  occIdFromNotification,
   serial,
   syncAll,
   syncTodayGoal,
@@ -24,6 +19,7 @@ import type { Request } from "../lib/messages";
 
 // Background service worker: wires Chrome events to the engine.
 // Every event registers synchronously at the top level, as Manifest V3 requires.
+// F14: reminders use a centred pop-up window, not Chrome notifications (BR-57, RU-38).
 
 chrome.runtime.onInstalled.addListener(() => {
   void serial(async () => {
@@ -44,36 +40,9 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   void serial(() => handleAlarm(alarm.name));
 });
 
-// BR-04: buttons 0 = Start break (Done), 1 = Snooze.
-// BR-42: mood check-in buttons 0 = Rate mood, 1 = Snooze.
-chrome.notifications.onButtonClicked.addListener((notifId, buttonIndex) => {
-  const moodIndex = moodIndexFromNotification(notifId);
-  if (moodIndex !== null) {
-    void serial(() => (buttonIndex === 0 ? handleMoodRateButton(moodIndex) : handleMoodSnooze(moodIndex)));
-    return;
-  }
-  const occId = occIdFromNotification(notifId);
-  if (!occId) return;
-  void serial(() => (buttonIndex === 0 ? handleStartBreak(occId) : handleSnooze(occId)));
-});
-
-// Clicking the notification body does nothing on purpose. Some systems close the notification on a body click;
-// we remember the click so that close is NOT counted as Skip.
-const bodyClicked = new Set<string>();
-chrome.notifications.onClicked.addListener((notifId) => {
-  const occId = occIdFromNotification(notifId);
-  if (occId) bodyClicked.add(occId);
-});
-
-// RU-04: closing the notification with X = Skip. We wait a moment so a button press that also closes
-// the notification is handled first (then the reminder is no longer waiting and the close is ignored).
-chrome.notifications.onClosed.addListener((notifId, byUser) => {
-  const occId = occIdFromNotification(notifId);
-  if (!occId || !byUser) return;
-  setTimeout(() => {
-    if (bodyClicked.delete(occId)) return;
-    void serial(() => handleSkip(occId));
-  }, 1500);
+// RU-38: closing the pop-up window with X = Skip for the break reminders still waiting in it.
+chrome.windows.onRemoved.addListener((windowId) => {
+  void serial(() => handlePopupClosed(windowId));
 });
 
 // Rebuild timers when the user changes reminders, settings, tasks or quotes.
@@ -105,6 +74,9 @@ chrome.runtime.onMessage.addListener((message: Request, sender, sendResponse) =>
       case "rateMood":
         // BR-42 / RU-26.
         return { ok: await serial(() => handleRateMood(message.index, message.rating)) };
+      case "popupAction":
+        // RU-38: Start break / Snooze / Skip / Close on a card in the centred window.
+        return { ok: await serial(() => handlePopupAction(message.cardId, message.action)) };
       case "tourEnded":
         await serial(() => handleTourEnded());
         return { ok: true };

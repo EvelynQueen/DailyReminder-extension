@@ -17,6 +17,7 @@ export default defineConfig({
         popup: "index.html",
         break: "break.html",
         mood: "mood.html", // BR-42: mood check-in window
+        popupWindow: "popup-window.html", // F14 / BR-57: centred pop-up window
         background: "src/background/index.ts",
       },
       output: {

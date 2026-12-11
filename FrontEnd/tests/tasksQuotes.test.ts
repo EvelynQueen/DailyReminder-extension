@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { QUICK_WIN_MAX_MIN, countdownMs, elapsedMs, estimateInMinutes, estimateMinutes, finishTask, groupByQuadrant, isOverEstimate, isPaused, isQuickWin, isRunning, isValidDueDate, nextBreakSuggestionAt, pauseTask, quadrant, redoTask, sortInBox, startTask, taskBoard, validateTask } from "../src/lib/tasks";
+import { QUICK_WIN_MAX_MIN, countdownMs, deleteTask, elapsedMs, estimateInMinutes, estimateMinutes, finishTask, groupByQuadrant, isOverEstimate, isPaused, isQuickWin, isRunning, isValidDueDate, nextBreakSuggestionAt, pauseTask, quadrant, redoTask, sortInBox, startTask, taskBoard, validateTask } from "../src/lib/tasks";
 import { tasksDoneOn } from "../src/lib/day";
 import { DEFAULT_QUOTE_PERIOD_MIN, MIN_QUOTE_PERIOD_MIN, canShowQuote, isValidQuotePeriod, pickNextQuote } from "../src/lib/quotes";
 import type { Quote, Task } from "../src/lib/types";
@@ -231,5 +231,34 @@ describe("F12 task countdown, pause, done and redo", () => {
     const old = task(); // startedAt t0, no pause data
     expect(isRunning(old)).toBe(true);
     expect(countdownMs(old, t0 + 10 * M)).toBe(20 * M);
+  });
+});
+
+describe("F13 delete a task", () => {
+  const fresh = (id: string, over: Partial<Task> = {}): Task => task({ id, title: id, startedAt: null, ...over });
+
+  it("BR-56 any task can be deleted, done or not; the others stay in their order", () => {
+    const done = fresh("done", { doneAt: t0 });
+    const list = [fresh("a"), done, fresh("b")];
+    expect(deleteTask(list, "done").map((x) => x.id)).toEqual(["a", "b"]);
+    expect(deleteTask(list, "a").map((x) => x.id)).toEqual(["done", "b"]);
+  });
+
+  it("RU-37 deleting a running task stops its clock and break suggestions (it is gone)", () => {
+    const list = startTask([fresh("a"), fresh("b")], "a", t0);
+    const after = deleteTask(list, "a");
+    expect(after.some(isRunning)).toBe(false);
+    expect(after.map((x) => nextBreakSuggestionAt(x, t0 + 40 * M))).toEqual([null]);
+  });
+
+  it("RU-37 deleting a task finished today lowers today's tasks-done count by 1", () => {
+    const list = [fresh("a", { doneAt: new Date(2026, 11, 11, 11).getTime() }), fresh("b", { doneAt: new Date(2026, 11, 11, 12).getTime() })];
+    expect(tasksDoneOn(list, "2026-12-11")).toBe(2);
+    expect(tasksDoneOn(deleteTask(list, "a"), "2026-12-11")).toBe(1);
+  });
+
+  it("RU-37 deleting an id that isn't there changes nothing (Cancel keeps the task)", () => {
+    const list = [fresh("a")];
+    expect(deleteTask(list, "missing")).toEqual(list);
   });
 });

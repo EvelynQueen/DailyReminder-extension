@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   QUADRANT_LABEL,
+  deleteTask,
   QUICK_WIN_MAX_MIN,
   countdownMs,
   estimateMinutes,
@@ -59,13 +60,32 @@ export function TasksTab() {
     return () => clearInterval(t);
   }, [anyRunning]);
 
+  // BR-56: the task waiting for "Delete <task>?" confirmation.
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+
   const update = (task: Task) => saveTasks(tasks.map((t) => (t.id === task.id ? task : t)));
   const actions: RowActions = {
     start: (t) => void saveTasks(startTask(tasks, t.id, Date.now())),
     pause: (t) => void update(pauseTask(t, Date.now())),
     done: (t) => void update(finishTask(t, Date.now())),
     redo: (t) => void update(redoTask(t)),
+    askDelete: (t) => setConfirmId(t.id),
   };
+  // BR-56 / RU-37: shows the confirmation in place of the task; Cancel keeps it as it was.
+  const confirmable = (t: Task, row: ReactNode) =>
+    confirmId === t.id ? (
+      <ConfirmDelete
+        key={t.id}
+        title={t.title}
+        onDelete={() => {
+          void saveTasks(deleteTask(tasks, t.id));
+          setConfirmId(null);
+        }}
+        onCancel={() => setConfirmId(null)}
+      />
+    ) : (
+      row
+    );
   const today = dayKey(new Date(now));
   const board = taskBoard(tasks, today);
   // Running first, then paused tasks.
@@ -92,9 +112,7 @@ export function TasksTab() {
           />
         )}
 
-        {active.map((t) => (
-          <ClockCard key={t.id} task={t} now={now} actions={actions} />
-        ))}
+        {active.map((t) => confirmable(t, <ClockCard key={t.id} task={t} now={now} actions={actions} />))}
 
         <div className="grid grid-cols-2 gap-2">
           {(Object.keys(board.boxes) as Quadrant[]).map((q) => {
@@ -107,12 +125,8 @@ export function TasksTab() {
                   <p className={`text-[11px] font-bold ${s.sub}`}>{s.hint}</p>
                 </div>
                 {box.open.length === 0 && box.done.length === 0 && <p className="text-xs text-muted">No tasks</p>}
-                {box.open.map((t) => (
-                  <TaskRow key={t.id} task={t} q={q} today={today} actions={actions} />
-                ))}
-                {box.done.map((t) => (
-                  <DoneRow key={t.id} task={t} q={q} actions={actions} />
-                ))}
+                {box.open.map((t) => confirmable(t, <TaskRow key={t.id} task={t} q={q} today={today} actions={actions} />))}
+                {box.done.map((t) => confirmable(t, <DoneRow key={t.id} task={t} q={q} actions={actions} />))}
               </section>
             );
           })}
@@ -122,9 +136,9 @@ export function TasksTab() {
         {board.below.length > 0 && (
           <section aria-labelledby="below-title" className="flex flex-col gap-2 rounded-card bg-surface p-3 shadow-line">
             <h2 id="below-title" className="font-display text-[15px] font-semibold">Overdue or no due date</h2>
-            {board.below.map((t) => (
-              <TaskRow key={t.id} task={t} q={quadrant(t.urgent, t.important)} today={today} actions={actions} showQuadrant />
-            ))}
+            {board.below.map((t) =>
+              confirmable(t, <TaskRow key={t.id} task={t} q={quadrant(t.urgent, t.important)} today={today} actions={actions} showQuadrant />),
+            )}
           </section>
         )}
       </ScreenBody>
@@ -137,6 +151,39 @@ interface RowActions {
   pause: (t: Task) => void;
   done: (t: Task) => void;
   redo: (t: Task) => void;
+  askDelete: (t: Task) => void;
+}
+
+// BR-56: small 🗑 button on every task.
+function DeleteButton({ task, actions, className = "" }: { task: Task; actions: RowActions; className?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={() => actions.askDelete(task)}
+      aria-label={`Delete ${task.title}`}
+      className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-subtle hover:bg-white/70 hover:text-error ${className}`}
+    >
+      <Icon name="delete" className="text-[15px]" />
+    </button>
+  );
+}
+
+// BR-56 / RU-37: "Delete <task>?" with Delete and Cancel.
+function ConfirmDelete({ title, onDelete, onCancel }: { title: string; onDelete: () => void; onCancel: () => void }) {
+  return (
+    <div role="alertdialog" aria-label={`Delete ${title}?`} className="flex flex-col gap-2 rounded-tile border-2 border-error/30 bg-surface p-2.5">
+      <p className="text-[13px] font-bold text-ink">Delete “{title}”?</p>
+      <p className="text-[11px] text-muted">This can't be undone.</p>
+      <div className="flex gap-1.5">
+        <button type="button" onClick={onDelete} autoFocus className="h-8 rounded-pill bg-error px-3 text-xs font-extrabold text-white">
+          Delete
+        </button>
+        <button type="button" onClick={onCancel} className="h-8 rounded-pill bg-tint px-3 text-xs font-extrabold text-deep">
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
 }
 
 // One unfinished task in a box or in the list below.
@@ -189,6 +236,7 @@ function TaskRow({ task: t, q, today, actions, showQuadrant = false }: { task: T
         {t.estimateValue}
         {UNIT_SHORT[t.estimateUnit]}
       </span>
+      <DeleteButton task={t} actions={actions} />
     </div>
   );
 }
@@ -212,6 +260,7 @@ function DoneRow({ task: t, q, actions }: { task: Task; q: Quadrant; actions: Ro
         <Icon name="replay" className="text-[13px]" />
         Redo
       </button>
+      <DeleteButton task={t} actions={actions} />
     </div>
   );
 }
@@ -233,6 +282,7 @@ function ClockCard({ task, now, actions }: { task: Task; now: number; actions: R
             {over ? " · over time, time for a break" : ""}
           </p>
         </div>
+        <DeleteButton task={task} actions={actions} className="order-last" />
         <div className="text-right">
           <p role="timer" aria-live="off" className={`font-display text-[30px] font-semibold leading-none ${over ? "text-warm-ink" : "text-deep"}`}>
             {text}

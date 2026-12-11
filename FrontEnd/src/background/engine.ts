@@ -25,7 +25,17 @@ import {
   applyStartBreak,
   recordShown,
 } from "../lib/reminderActions";
-import { DEFAULT_SNOOZE_MIN, MAX_SNOOZES, RESPONSE_WINDOW_MIN, defaultReminders, formatDuration } from "../lib/reminders";
+import { DEFAULT_SNOOZE_MIN, MAX_SNOOZES, RESPONSE_WINDOW_MIN, defaultReminders } from "../lib/reminders";
+import {
+  POPUP_HEIGHT,
+  POPUP_WIDTH,
+  addCard,
+  centredBounds,
+  expireCards,
+  nextExpiry,
+  remindersToSkipOnClose,
+  removeCard,
+} from "../lib/popupCards";
 import { amountPerWaterReminder, decideDue, decideSnoozeReturn, restartWaterCycles } from "../lib/scheduler";
 import { defaultSettings, languageFromChrome, moodTimesOf } from "../lib/settings";
 import { getItem, setItem } from "../lib/storage";
@@ -33,11 +43,10 @@ import { isOverEstimate, isRunning, nextBreakSuggestionAt } from "../lib/tasks";
 import { MINUTE_MS, dayKey, newId, nextMidnight } from "../lib/time";
 import { isValidDrinkAmount } from "../lib/water";
 import type { LogWaterReply, NoteReply } from "../lib/messages";
-import type { DayRecord, MilestoneId, MoodNotifState, Occurrence, ReminderKind, ScheduleEntry, Settings } from "../lib/types";
+import type { DayRecord, MilestoneId, MoodNotifState, Occurrence, PopupCard, PopupState, ReminderKind, ScheduleEntry, Settings } from "../lib/types";
 
 const MISSED_MS = RESPONSE_WINDOW_MIN * MINUTE_MS; // RU-03 (Q9: 5 minutes)
 const OLD_OCCURRENCE_MS = 12 * 60 * MINUTE_MS;
-const icon = () => chrome.runtime.getURL("icons/icon-128.png");
 
 // ---------- one-at-a-time queue so storage updates never overlap ----------
 let chain: Promise<unknown> = Promise.resolve();
@@ -159,11 +168,16 @@ export async function syncAll(restartPastDue: boolean): Promise<void> {
       keep.add(`mood:${i}`);
       await setAlarm(`mood:${i}`, at);
     }
-    keep.add(`mood-close:${i}`); // RU-27: auto-close timer of a check-in notification on screen
+    keep.add(`mood-close:${i}`); // RU-27: auto-close timer of a mood card on screen
   }
 
   // RU-15: midnight reset.
   keep.add("midnight");
+
+  // F14: after a browser restart the pop-up window is gone, so its cards are cleared
+  // (waiting reminders still become Missed through their own timers, RU-03). Otherwise keep the card timer (RU-39).
+  if (restartPastDue) await setItem("popup", { cards: [], windowId: null });
+  else keep.add("popup-expire");
   await setAlarm("midnight", nextMidnight(now));
 
   for (const a of await chrome.alarms.getAll()) if (!keep.has(a.name)) await chrome.alarms.clear(a.name);
@@ -175,26 +189,114 @@ export async function syncTodayGoal(): Promise<void> {
   if (today.goalMl !== settings.water.goalMl) await setItem("today", { ...today, goalMl: settings.water.goalMl });
 }
 
-// ---------- notifications ----------
-const occNotifId = (id: string) => `occ:${id}`;
+// ---------- F14 centred pop-up window (BR-57 to BR-59, RU-38, RU-39) ----------
+const reminderCardId = (occId: string) => `occ:${occId}`;
+const moodCardId = (index: number) => `mood:${index}`;
+
+async function loadPopup(): Promise<PopupState> {
+  return (await getItem("popup")) ?? { cards: [], windowId: null };
+}
+
+/** BR-57 / RU-38: centred on the current Chrome window (or wherever Chrome puts it if there is none). */
+async function centredOnChrome(width: number, height: number): Promise<{ left?: number; top?: number }> {
+  try {
+    const win = await chrome.windows.getLastFocused({ windowTypes: ["normal"] });
+    return centredBounds(win, width, height) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+async function windowExists(id: number | null): Promise<boolean> {
+  if (id === null) return false;
+  try {
+    await chrome.windows.get(id);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// BR-57 / BR-58 / RU-39: add a card; open the centred window, or bring the open one to the front.
+async function showCard(card: PopupCard): Promise<void> {
+  const state = await loadPopup();
+  const cards = addCard(state.cards, card);
+  if (await windowExists(state.windowId)) {
+    await setItem("popup", { cards, windowId: state.windowId });
+    await chrome.windows.update(state.windowId as number, { focused: true, drawAttention: true });
+  } else {
+    await setItem("popup", { cards, windowId: null });
+    const pos = await centredOnChrome(POPUP_WIDTH, POPUP_HEIGHT);
+    const win = await chrome.windows.create({
+      url: chrome.runtime.getURL("popup-window.html"),
+      type: "popup",
+      width: POPUP_WIDTH,
+      height: POPUP_HEIGHT,
+      focused: true,
+      ...pos,
+    });
+    await setItem("popup", { cards, windowId: win?.id ?? null });
+  }
+  await scheduleCardExpiry(cards);
+}
+
+// Removes a card; when the last card is gone the window closes (RU-38).
+async function hideCard(id: string): Promise<void> {
+  const state = await loadPopup();
+  const cards = removeCard(state.cards, id);
+  await setItem("popup", { cards, windowId: cards.length ? state.windowId : null });
+  if (cards.length === 0 && (await windowExists(state.windowId))) await chrome.windows.remove(state.windowId as number);
+  await scheduleCardExpiry(cards);
+}
+
+// RU-39: suggestion and quote cards close by themselves after 5 minutes.
+async function scheduleCardExpiry(cards: PopupCard[]): Promise<void> {
+  const at = nextExpiry(cards);
+  if (at === null) await chrome.alarms.clear("popup-expire");
+  else await setAlarm("popup-expire", at);
+}
+
+async function handlePopupExpire(): Promise<void> {
+  const state = await loadPopup();
+  const kept = expireCards(state.cards, Date.now());
+  for (const c of state.cards) if (!kept.includes(c)) await hideCard(c.id);
+}
+
+// RU-38: the user closed the window with X: every break reminder still waiting in it = Skip (RU-04).
+// Mood check-ins stay rateable (RU-27); suggestions and quotes just close.
+export async function handlePopupClosed(windowId: number): Promise<void> {
+  const state = await loadPopup();
+  if (state.windowId !== windowId) return;
+  await setItem("popup", { cards: [], windowId: null });
+  await chrome.alarms.clear("popup-expire");
+  for (const occId of remindersToSkipOnClose(state.cards)) await handleSkip(occId);
+}
+
+// RU-38: buttons on the cards.
+export async function handlePopupAction(cardId: string, action: "start" | "snooze" | "skip" | "close"): Promise<boolean> {
+  const card = (await loadPopup()).cards.find((c) => c.id === cardId);
+  if (!card) return false;
+  if (card.kind === "reminder") {
+    if (action === "start") await handleStartBreak(card.occurrenceId);
+    else if (action === "snooze") await handleSnooze(card.occurrenceId);
+    else await handleSkip(card.occurrenceId);
+  } else if (card.kind === "mood" && action === "snooze") {
+    await handleMoodSnooze(card.index);
+  } else {
+    await hideCard(cardId);
+  }
+  return true;
+}
 
 async function showReminder(occ: Occurrence): Promise<void> {
-  // BR-04 / Q7: Chrome allows 2 buttons: "Start break" and "Snooze". Closing it (X) = Skip.
-  await chrome.notifications.create(occNotifId(occ.id), {
-    type: "basic",
-    iconUrl: icon(),
-    title: occ.name,
-    message: `Break: ${formatDuration(occ.durationSec)}${occ.note ? ` · ${occ.note}` : ""}`,
-    buttons: [{ title: "Start break" }, { title: "Snooze" }],
-    requireInteraction: true,
-    priority: 2,
-  });
+  // BR-04 / RU-38: a break reminder card with Start break, Snooze and Skip.
+  await showCard({ kind: "reminder", id: reminderCardId(occ.id), occurrenceId: occ.id, addedAt: Date.now() });
 }
 
 async function closeOccurrence(id: string): Promise<void> {
   await chrome.alarms.clear(`missed:${id}`);
   await chrome.alarms.clear(`snooze:${id}`);
-  await chrome.notifications.clear(occNotifId(id));
+  await hideCard(reminderCardId(id));
 }
 
 // ---------- alarm handlers ----------
@@ -207,7 +309,8 @@ export async function handleAlarm(name: string): Promise<void> {
   if (kind === "missed") return handleMissed(id);
   if (kind === "task") return handleTask(id);
   if (kind === "mood") return handleMoodAlarm(Number(id));
-  if (kind === "mood-close") return void (await chrome.notifications.clear(`mood:${id}`)); // RU-27 / RU-03: closes, still rateable
+  if (kind === "mood-close") return hideCard(moodCardId(Number(id))); // RU-27 / RU-03: closes, still rateable
+  if (name === "popup-expire") return handlePopupExpire(); // RU-39
 }
 
 // F1 + RU-05 + RU-06 + RU-20: a reminder's cycle came due.
@@ -286,13 +389,8 @@ async function handleTask(taskId: string): Promise<void> {
   const now = Date.now();
   const settings = await loadSettings();
   if (isOverEstimate(task, now) && !isQuiet(new Date(now), settings.quietWindows) && !tourOpen()) {
-    await chrome.notifications.create(`task:${taskId}:${now}`, {
-      type: "basic",
-      iconUrl: icon(),
-      title: "Time for a break",
-      message: `"${task.title}" has run past its estimate. Try a stand-up or look-away break.`,
-      priority: 1,
-    });
+    // BR-59: a task break suggestion card with Close.
+    await showCard({ kind: "suggestion", id: `task:${taskId}`, taskTitle: task.title, addedAt: now });
   }
   const next = nextBreakSuggestionAt(task, now);
   if (next !== null) await setAlarm(`task:${taskId}`, next);
@@ -311,9 +409,8 @@ async function handleQuote(): Promise<void> {
     return setAlarm("quote", (current.lastShownAt ?? now) + period);
   }
   const pick = pickNextQuote(current, quotes, Math.random);
-  if (pick.quote) {
-    await chrome.notifications.create(`quote:${now}`, { type: "basic", iconUrl: icon(), title: "A quote for you", message: pick.quote.text, priority: 0 });
-  }
+  // BR-59: a quote card with Close.
+  if (pick.quote) await showCard({ kind: "quote", id: `quote:${now}`, text: pick.quote.text, addedAt: now });
   await setItem("quoteState", { ...pick.state, lastShownAt: now });
   await setAlarm("quote", now + period);
 }
@@ -323,10 +420,7 @@ async function handleMidnight(): Promise<void> {
   await setAlarm("midnight", nextMidnight(Date.now()));
 }
 
-// ---------- notification button / close handlers ----------
-export function occIdFromNotification(notifId: string): string | null {
-  return notifId.startsWith("occ:") ? notifId.slice(4) : null;
-}
+// ---------- break reminder actions (from the pop-up window, RU-38) ----------
 
 // RU-01 + Q7c: "Start break" counts as Done right away, then the break window opens with the countdown.
 export async function handleStartBreak(occId: string): Promise<void> {
@@ -350,12 +444,14 @@ export async function handleStartBreak(occId: string): Promise<void> {
   await setItem("today", res.day);
   await setItem("occurrences", { ...occs, [occId]: res.occ });
   await closeOccurrence(occId);
+  // BR-57: the break countdown window also opens in the middle of the Chrome window.
   await chrome.windows.create({
     url: chrome.runtime.getURL(`break.html?occ=${encodeURIComponent(occId)}`),
     type: "popup",
     width: 400,
     height: 480,
     focused: true,
+    ...(await centredOnChrome(400, 480)),
   });
 }
 
@@ -535,41 +631,19 @@ async function handleMoodAlarm(index: number): Promise<void> {
   if (d.kind === "none") return;
   state.returnAt[index] = null;
   await setItem("moodNotif", state);
-  // BR-42: Chrome allows 2 buttons: "Rate mood" opens the emoji window, "Snooze".
-  await chrome.notifications.create(`mood:${index}`, {
-    type: "basic",
-    iconUrl: icon(),
-    title: "Mood check-in",
-    message: "How are you feeling right now?",
-    buttons: [{ title: "Rate mood" }, { title: "Snooze" }],
-    requireInteraction: true,
-    priority: 1,
-  });
+  // BR-42 / RU-38: a mood card in the centred window, with the 5 emojis and Snooze.
+  await showCard({ kind: "mood", id: moodCardId(index), index, addedAt: now });
   await setAlarm(`mood-close:${index}`, now + MISSED_MS); // RU-27 / RU-03: closes after 5 min, still rateable
 }
 
-/** "mood:1" -> 1, or null for other notifications. */
-export function moodIndexFromNotification(notifId: string): number | null {
-  if (!notifId.startsWith("mood:")) return null;
-  const i = Number(notifId.slice(5));
-  return i >= 0 && i <= 2 ? i : null;
-}
-
-// BR-42: "Rate mood" opens the small emoji window.
-export async function handleMoodRateButton(index: number): Promise<void> {
-  await chrome.notifications.clear(`mood:${index}`);
-  await chrome.alarms.clear(`mood-close:${index}`);
-  await chrome.windows.create({ url: chrome.runtime.getURL(`mood.html?i=${index}`), type: "popup", width: 380, height: 440, focused: true });
-}
-
-// RU-27 / RU-02: 1st snooze returns after 5 min; the 2nd snooze only closes the notification
+// RU-27 / RU-02: 1st snooze returns after 5 min; the 2nd snooze only closes the card
 // (the check-in can still be rated until its deadline, RU-26).
 export async function handleMoodSnooze(index: number): Promise<void> {
   const now = Date.now();
   const state = await loadMoodNotif(now);
   state.snoozes[index] += 1;
-  await chrome.notifications.clear(`mood:${index}`);
   await chrome.alarms.clear(`mood-close:${index}`);
+  await hideCard(moodCardId(index));
   if (state.snoozes[index] < MAX_SNOOZES) {
     state.returnAt[index] = now + DEFAULT_SNOOZE_MIN * MINUTE_MS;
     await setAlarm(`mood:${index}`, state.returnAt[index] as number);
@@ -584,8 +658,8 @@ export async function handleRateMood(index: number, rating: number): Promise<boo
   const next = applyRating(checkinsOf(today), index, rating, now, moodTimesOf(settings));
   if (!next) return false;
   await setItem("today", { ...today, moodCheckins: next });
-  await chrome.notifications.clear(`mood:${index}`);
   await chrome.alarms.clear(`mood-close:${index}`);
+  await hideCard(moodCardId(index));
   return true;
 }
 
