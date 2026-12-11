@@ -1,5 +1,5 @@
 import { callModel, testKey } from "./aiClient";
-import { AI_DAILY_CAP, buildNoteContext, getNote, type NoteRequest } from "../lib/aiNote";
+import { buildNoteContext, buildTaskNoteContext, getNote, getTaskNote, willCallAi, type NoteRequest, type TaskNoteRequest } from "../lib/aiNote";
 import { readApiKey, type KeyTestResult } from "../lib/apiKey";
 import { rollDay, tasksDoneOn } from "../lib/day";
 import {
@@ -12,6 +12,7 @@ import {
   decideCheckpoint,
   latestMood,
 } from "../lib/mood";
+import { ALIVE_EVERY_MIN, dropWaitingReminders, pauseTasksAtClose, wasClosed } from "../lib/chromeClosed";
 import { isQuiet, quietEndsAt } from "../lib/quietHours";
 import { canShowQuote, pickNextQuote } from "../lib/quotes";
 import {
@@ -39,14 +40,16 @@ import {
 import { amountPerWaterReminder, decideDue, decideSnoozeReturn, restartWaterCycles } from "../lib/scheduler";
 import { defaultSettings, languageFromChrome, moodTimesOf } from "../lib/settings";
 import { getItem, setItem } from "../lib/storage";
-import { isOverEstimate, isRunning, nextBreakSuggestionAt } from "../lib/tasks";
+import { finishedOnTime, isOverEstimate, isRunning, nextBreakSuggestionAt } from "../lib/tasks";
 import { MINUTE_MS, dayKey, newId, nextMidnight } from "../lib/time";
 import { isValidDrinkAmount } from "../lib/water";
+import type { AiGate } from "../lib/aiNote";
 import type { LogWaterReply, NoteReply } from "../lib/messages";
 import type { DayRecord, MilestoneId, MoodNotifState, Occurrence, PopupCard, PopupState, ReminderKind, ScheduleEntry, Settings } from "../lib/types";
 
 const MISSED_MS = RESPONSE_WINDOW_MIN * MINUTE_MS; // RU-03 (Q9: 5 minutes)
 const OLD_OCCURRENCE_MS = 12 * 60 * MINUTE_MS;
+const STALE_ALARM_MS = 5_000; // F17: an alarm firing this much before its saved due time is a leftover
 
 // ---------- one-at-a-time queue so storage updates never overlap ----------
 let chain: Promise<unknown> = Promise.resolve();
@@ -180,7 +183,31 @@ export async function syncAll(restartPastDue: boolean): Promise<void> {
   else keep.add("popup-expire");
   await setAlarm("midnight", nextMidnight(now));
 
+  // F17 / RU-42: heartbeat, so a later browser start knows when Chrome was closed.
+  keep.add("alive");
+  await setItem("lastAlive", now);
+  if (!(await chrome.alarms.get("alive"))) await chrome.alarms.create("alive", { periodInMinutes: ALIVE_EVERY_MIN });
+
   for (const a of await chrome.alarms.getAll()) if (!keep.has(a.name)) await chrome.alarms.clear(a.name);
+}
+
+// F17 / BR-62 / RU-42: on the first event of a browser session, check whether Chrome was closed.
+// chrome.storage.session is wiped when Chrome closes, so the flag marks "already checked in this session".
+// A sleeping computer with Chrome open keeps the flag, so sleep is not counted as closed.
+export async function checkChromeReopened(): Promise<void> {
+  const seen = await chrome.storage.session.get("sessionChecked");
+  if (seen.sessionChecked) return;
+  await chrome.storage.session.set({ sessionChecked: true });
+  const now = Date.now();
+  const lastAlive = await getItem("lastAlive");
+  if (lastAlive === undefined || !wasClosed(lastAlive, now)) return;
+  // A running task pauses at the last alive time; the user presses Resume.
+  await setItem("tasks", pauseTasksAtClose(await loadTasks(), lastAlive));
+  // Waiting break reminders are dropped, not recorded.
+  await setItem("occurrences", dropWaitingReminders(await loadOccurrences()));
+  // Every reminder cycle starts fresh from now (an empty schedule = new cycles in syncAll).
+  await setItem("schedule", {});
+  await syncAll(true);
 }
 
 /** Keeps today's goal in step with the water settings (BR-08). */
@@ -301,6 +328,7 @@ async function closeOccurrence(id: string): Promise<void> {
 
 // ---------- alarm handlers ----------
 export async function handleAlarm(name: string): Promise<void> {
+  if (name === "alive") return setItem("lastAlive", Date.now()); // F17 / RU-42 heartbeat
   const [kind, id] = [name.slice(0, name.indexOf(":")), name.slice(name.indexOf(":") + 1)];
   if (name === "midnight") return handleMidnight();
   if (name === "quote") return handleQuote();
@@ -319,6 +347,9 @@ async function handleDue(reminderId: string): Promise<void> {
   const reminder = (await loadReminders()).find((r) => r.id === reminderId);
   if (!reminder || !reminder.enabled) return;
   const [settings, occs, slots, schedule] = await Promise.all([loadSettings(), loadOccurrences(), getItem("slots"), getItem("schedule")]);
+  // F17 / RU-42: an old alarm left over from before Chrome closed; the fresh cycle is not due yet.
+  const entry = schedule?.[reminderId];
+  if (entry && entry.nextDueAt > now + STALE_ALARM_MS) return;
   const hasOpen = Object.values(occs).some((o) => o.reminderId === reminderId && (o.status === "pending" || o.status === "snoozed"));
   const d = decideDue({ reminder, now, quietWindows: settings.quietWindows, slots: slots ?? [], tourOpen: tourOpen(), hasOpenOccurrence: hasOpen });
 
@@ -500,11 +531,7 @@ async function prepareNoteRequest(
   reminderId: string,
   milestone: MilestoneId | null,
 ): Promise<NoteRequest> {
-  const [apiKey, keyStatus] = await Promise.all([readApiKey(), getItem("keyStatus")]);
-  const quiet = isQuiet(new Date(now), settings.quietWindows);
-  const status = keyStatus ?? (apiKey ? "unknown" : "none");
-  const calls = today.aiCalls;
-  if (apiKey && status !== "rejected" && !quiet && calls < AI_DAILY_CAP) await setItem("today", { ...today, aiCalls: calls + 1 });
+  const gate = await reserveAiCall(today, settings, now);
   const ctx = buildNoteContext({
     reminder: { kind },
     stats: today.byReminder[reminderId] ?? { shown: 0, done: 0 },
@@ -514,7 +541,39 @@ async function prepareNoteRequest(
     language: settings.language,
     mood: latestMood(checkinsOf(today)), // BR-44: today's latest rating only (number 1-5)
   });
-  return { ctx, kind, apiKey, keyStatus: status, aiCallsToday: calls, quiet, userCheer: settings.water.cheerMessage };
+  return { ...gate, ctx, kind, userCheer: settings.water.cheerMessage };
+}
+
+// NFR-04: reads the key state and, if an AI call will be made, reserves one of today's 20 calls.
+async function reserveAiCall(today: DayRecord, settings: Settings, now: number): Promise<AiGate> {
+  const [apiKey, keyStatus] = await Promise.all([readApiKey(), getItem("keyStatus")]);
+  const gate: AiGate = {
+    apiKey,
+    keyStatus: keyStatus ?? (apiKey ? "unknown" : "none"),
+    aiCallsToday: today.aiCalls,
+    quiet: isQuiet(new Date(now), settings.quietWindows), // RU-06
+  };
+  if (willCallAi(gate)) await setItem("today", { ...today, aiCalls: today.aiCalls + 1 });
+  return gate;
+}
+
+// F16 / BR-61 / RU-41: cheer-up note after Mark done. Only "task finished", on time / over estimate,
+// the number of tasks done today and the time of day go to the AI; never the task name.
+export async function handleTaskNote(taskId: string): Promise<NoteReply> {
+  const prep = await serial(async (): Promise<TaskNoteRequest | null> => {
+    const now = Date.now();
+    const tasks = await loadTasks();
+    const task = tasks.find((t) => t.id === taskId);
+    if (!task || task.doneAt === null) return null;
+    const [settings, today] = await Promise.all([loadSettings(), ensureToday(now)]);
+    const gate = await reserveAiCall(today, settings, now);
+    const ctx = buildTaskNoteContext({ onTime: finishedOnTime(task), tasksDoneToday: tasksDoneOn(tasks, today.date), now: new Date(now), language: settings.language });
+    return { ...gate, ctx };
+  });
+  if (!prep) return { note: { text: null, source: "none", usedCall: false, keyRejected: false }, keyProblem: false };
+  const note = await getTaskNote(prep, { callModel, random: Math.random });
+  if (note.keyRejected) await serial(() => setItem("keyStatus", "rejected"));
+  return { note, keyProblem: note.keyRejected || prep.keyStatus === "rejected" };
 }
 
 // Runs the AI call outside the queue so other events aren't held up. RU-22: a rejected key is remembered.

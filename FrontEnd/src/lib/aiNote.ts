@@ -1,6 +1,6 @@
 import { dayPeriod, type DayPeriod } from "./time";
 import { formatMl } from "./water";
-import { MILESTONE_NOTES, pickFallback, pickGentle } from "./fallbackNotes";
+import { MILESTONE_NOTES, pickFallback, pickGentle, pickTaskNote } from "./fallbackNotes";
 import { isValidMood } from "./day";
 import type { KeyStatus, Lang, MilestoneId, ReminderKind } from "./types";
 
@@ -84,6 +84,42 @@ export function buildPrompt(ctx: NoteContext): { system: string; user: string } 
   return { system, user: lines.join("\n") };
 }
 
+/**
+ * F16 / RU-41: the ONLY fields sent for a task cheer-up note.
+ * Never the task name or any task text (BR-15); no mood (RU-41 does not list it).
+ */
+export interface TaskNoteContext {
+  event: "task finished";
+  result: "on time" | "over estimate";
+  tasksDoneToday: number;
+  timeOfDay: DayPeriod;
+  language: Lang;
+}
+
+export function buildTaskNoteContext(input: { onTime: boolean; tasksDoneToday: number; now: Date; language: Lang }): TaskNoteContext {
+  return {
+    event: "task finished",
+    result: input.onTime ? "on time" : "over estimate",
+    tasksDoneToday: input.tasksDoneToday,
+    timeOfDay: dayPeriod(input.now),
+    language: input.language,
+  };
+}
+
+// RU-41 + NFR-08: short, positive, no medical advice.
+export function buildTaskPrompt(ctx: TaskNoteContext): { system: string; user: string } {
+  const language = ctx.language === "vi" ? "Vietnamese" : "English";
+  const system = [
+    "You write one short, warm, encouraging note for a person who just finished a work task during their workday.",
+    `Rules: at most ${MAX_NOTE_WORDS} words. Positive tone. No medical advice, no diagnosis, no health claims.`,
+    "If the task went over its estimate, never blame; praise finishing it. You may suggest a short break.",
+    "Do not ask questions. Do not use hashtags or emojis.",
+    `Write in ${language}. Reply with the note only.`,
+  ].join("\n");
+  const user = [`Event: ${ctx.event}`, `Result: ${ctx.result}`, `Tasks done today: ${ctx.tasksDoneToday}`, `Time of day: ${ctx.timeOfDay}`].join("\n");
+  return { system, user };
+}
+
 export function countWords(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length;
 }
@@ -112,6 +148,19 @@ export interface NoteDeps {
   callModel: (prompt: { system: string; user: string }, apiKey: string) => Promise<ModelResult>;
   random: () => number;
   timeoutMs?: number;
+}
+
+/** NFR-04 / RU-22 / RU-06: what decides whether an AI call is made. */
+export interface AiGate {
+  apiKey: string | null;
+  keyStatus: KeyStatus;
+  aiCallsToday: number;
+  quiet: boolean;
+}
+
+/** True when an AI call will be made (so one of today's 20 calls is used, NFR-04). */
+export function willCallAi(g: AiGate): boolean {
+  return !g.quiet && !!g.apiKey && g.keyStatus !== "rejected" && g.aiCallsToday < AI_DAILY_CAP;
 }
 
 export interface NoteRequest {
@@ -156,19 +205,37 @@ function offlineNote(req: NoteRequest, random: () => number): Pick<NoteResult, "
   return { text: pickFallback(req.kind, req.ctx.language, random), source: "fallback" };
 }
 
-// BR-13 / BR-14 / BR-33 / RU-12 / RU-22 / NFR-03 / NFR-04 / RU-06: get the note shown after Done.
-export async function getNote(req: NoteRequest, deps: NoteDeps): Promise<NoteResult> {
-  if (req.quiet) return { text: null, source: "none", usedCall: false, keyRejected: false }; // RU-06
-  const noAi = !req.apiKey || req.keyStatus === "rejected" || req.aiCallsToday >= AI_DAILY_CAP;
-  if (noAi) return { ...offlineNote(req, deps.random), usedCall: false, keyRejected: false };
+// RU-12 / RU-22 / NFR-03 / NFR-04 / NFR-08 / RU-06: AI note first, otherwise the offline note.
+async function aiOrOffline(
+  gate: AiGate,
+  prompt: { system: string; user: string },
+  offline: () => Pick<NoteResult, "text" | "source">,
+  deps: NoteDeps,
+): Promise<NoteResult> {
+  if (gate.quiet) return { text: null, source: "none", usedCall: false, keyRejected: false }; // RU-06
+  if (!willCallAi(gate)) return { ...offline(), usedCall: false, keyRejected: false };
 
-  const result = await withTimeout(deps.callModel(buildPrompt(req.ctx), req.apiKey as string), deps.timeoutMs ?? AI_TIMEOUT_MS);
+  const result = await withTimeout(deps.callModel(prompt, gate.apiKey as string), deps.timeoutMs ?? AI_TIMEOUT_MS);
   if (result !== "timeout" && result.ok) {
     const trimmed = trimToWords(result.text);
     if (trimmed) return { text: trimmed, source: "ai", usedCall: true, keyRejected: false };
   }
   const keyRejected = result !== "timeout" && !result.ok && result.reason === "key_rejected";
-  return { ...offlineNote(req, deps.random), usedCall: true, keyRejected };
+  return { ...offline(), usedCall: true, keyRejected };
+}
+
+// BR-13 / BR-14 / BR-33: get the note shown after Done.
+export function getNote(req: NoteRequest, deps: NoteDeps): Promise<NoteResult> {
+  return aiOrOffline(req, buildPrompt(req.ctx), () => offlineNote(req, deps.random), deps);
+}
+
+export interface TaskNoteRequest extends AiGate {
+  ctx: TaskNoteContext;
+}
+
+// F16 / BR-61 / RU-41: the cheer-up note after Mark done. Built-in task notes when the AI isn't used.
+export function getTaskNote(req: TaskNoteRequest, deps: NoteDeps): Promise<NoteResult> {
+  return aiOrOffline(req, buildTaskPrompt(req.ctx), () => ({ text: pickTaskNote(req.ctx.language, deps.random), source: "fallback" }), deps);
 }
 
 /** RU-22: shown with fallback notes while the key is rejected. UI text stays English (Q15a). */

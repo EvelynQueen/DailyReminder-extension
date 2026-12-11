@@ -9,7 +9,8 @@ export type Request =
   | { type: "popupAction"; cardId: string; action: "start" | "snooze" | "skip" | "close" }
   | { type: "tourEnded" }
   | { type: "logWater"; amountMl: number }
-  | { type: "subtractWater"; amountMl: number };
+  | { type: "subtractWater"; amountMl: number }
+  | { type: "taskNote"; taskId: string };
 
 export interface NoteReply {
   note: NoteResult;
@@ -22,7 +23,7 @@ export interface LogWaterReply {
   note: NoteReply | null;
 }
 
-export type Reply<R extends Request> = R extends { type: "getNote" }
+export type Reply<R extends Request> = R extends { type: "getNote" | "taskNote" }
   ? NoteReply
   : R extends { type: "testKey" }
     ? { result: KeyTestResult }

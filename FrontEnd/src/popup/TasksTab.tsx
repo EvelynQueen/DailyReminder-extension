@@ -1,7 +1,11 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import {
   QUADRANT_LABEL,
+  canEdit,
   deleteTask,
+  editTask,
+  shortTitle,
+  type TaskFields,
   QUICK_WIN_MAX_MIN,
   countdownMs,
   estimateMinutes,
@@ -18,9 +22,11 @@ import {
   validateTask,
   type Quadrant,
 } from "../lib/tasks";
+import { KEY_PROBLEM_MESSAGE } from "../lib/aiNote";
+import { send, type NoteReply } from "../lib/messages";
 import { dayKey, newId } from "../lib/time";
 import type { EstimateUnit, Task } from "../lib/types";
-import { Button, Icon, Problems, ScreenBody, ScreenHeader, Section, inputClass } from "./ui";
+import { Button, Icon, Notice, Problems, ScreenBody, ScreenHeader, Section, inputClass } from "./ui";
 import { useStored } from "./useStored";
 
 const UNIT_LABEL: Record<EstimateUnit, string> = { min: "min", h: "h", d: "days" };
@@ -62,16 +68,35 @@ export function TasksTab() {
 
   // BR-56: the task waiting for "Delete <task>?" confirmation.
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  // BR-63: the task whose details panel is open; BR-60: the task being edited in that panel.
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [editId, setEditId] = useState<string | null>(null);
+
+  // BR-61: the cheer-up note shown after Mark done, until the user closes it.
+  const [cheer, setCheer] = useState<NoteReply | null>(null);
 
   const update = (task: Task) => saveTasks(tasks.map((t) => (t.id === task.id ? task : t)));
+  // BR-23 + F16 / RU-41: save the task as done, then ask the background for a cheer-up note.
+  const markDone = async (task: Task) => {
+    if (task.doneAt !== null) return;
+    await update(finishTask(task, Date.now()));
+    const reply = await send({ type: "taskNote", taskId: task.id }).catch(() => undefined);
+    if (reply?.note.text) setCheer(reply);
+  };
   const actions: RowActions = {
     start: (t) => void saveTasks(startTask(tasks, t.id, Date.now())),
     pause: (t) => void update(pauseTask(t, Date.now())),
-    done: (t) => void update(finishTask(t, Date.now())),
+    done: (t) => void markDone(t),
     redo: (t) => void update(redoTask(t)),
     askDelete: (t) => setConfirmId(t.id),
+    toggle: (t) => {
+      setOpenId(openId === t.id ? null : t.id);
+      setEditId(null);
+    },
+    edit: (t) => setEditId(t.id),
   };
   // BR-56 / RU-37: shows the confirmation in place of the task; Cancel keeps it as it was.
+  // BR-63: the details panel (or the edit form, BR-60) opens right below the task.
   const confirmable = (t: Task, row: ReactNode) =>
     confirmId === t.id ? (
       <ConfirmDelete
@@ -84,7 +109,25 @@ export function TasksTab() {
         onCancel={() => setConfirmId(null)}
       />
     ) : (
-      row
+      <Fragment key={t.id}>
+        {row}
+        {openId === t.id &&
+          (editId === t.id && canEdit(t) ? (
+            <TaskForm
+              heading="Edit task"
+              initial={t}
+              submitLabel="Save changes"
+              onSave={(fields) => {
+                // RU-40: the clock is kept; the task moves to its new box or list.
+                void update(editTask(t, fields));
+                setEditId(null);
+              }}
+              onCancel={() => setEditId(null)}
+            />
+          ) : (
+            <TaskDetails task={t} now={now} today={today} actions={actions} />
+          ))}
+      </Fragment>
     );
   const today = dayKey(new Date(now));
   const board = taskBoard(tasks, today);
@@ -104,13 +147,17 @@ export function TasksTab() {
       />
       <ScreenBody>
         {adding && (
-          <AddTask
-            onAdd={(t) => {
-              void saveTasks([...tasks, t]);
+          <TaskForm
+            heading="Add a task"
+            submitLabel="Add task"
+            onSave={(f) => {
+              void saveTasks([...tasks, { id: newId(), ...f, startedAt: null, doneAt: null }]);
               setAdding(false);
             }}
           />
         )}
+
+        {cheer?.note.text && <TaskCheer cheer={cheer} onClose={() => setCheer(null)} />}
 
         {active.map((t) => confirmable(t, <ClockCard key={t.id} task={t} now={now} actions={actions} />))}
 
@@ -146,12 +193,111 @@ export function TasksTab() {
   );
 }
 
+// F16 / BR-61: the cheer-up note card (same look as the water cheer-up note).
+function TaskCheer({ cheer, onClose }: { cheer: NoteReply; onClose: () => void }) {
+  const ai = cheer.note.source === "ai";
+  return (
+    <section
+      aria-label="Cheer-up note"
+      className="flex flex-col gap-2.5 rounded-hero p-4"
+      style={{ background: "linear-gradient(180deg, var(--color-sky-top), var(--color-note-bottom))" }}
+    >
+      <div className="flex items-center gap-2">
+        <span className={`flex items-center gap-1 rounded-pill px-[9px] py-1 text-[11px] font-extrabold ${ai ? "bg-deep text-white" : "bg-surface text-deep"}`}>
+          <Icon name={ai ? "auto_awesome" : "chat_bubble"} fill className="text-[14px]" />
+          {ai ? "AI note" : "Note"}
+        </span>
+        <button type="button" onClick={onClose} aria-label="Close note" className="ml-auto grid h-7 w-7 place-items-center rounded-tile text-deep hover:bg-white/60">
+          <Icon name="close" className="text-[18px]" />
+        </button>
+      </div>
+      <p className="font-display text-lg font-medium leading-[1.35]" aria-live="polite">{cheer.note.text}</p>
+      {cheer.keyProblem && <Notice tone="warn">{KEY_PROBLEM_MESSAGE}</Notice>}
+    </section>
+  );
+}
+
 interface RowActions {
   start: (t: Task) => void;
   pause: (t: Task) => void;
   done: (t: Task) => void;
   redo: (t: Task) => void;
   askDelete: (t: Task) => void;
+  toggle: (t: Task) => void;
+  edit: (t: Task) => void;
+}
+
+// BR-63 / RU-43: the task name, shortened to 3 words; clicking it opens or closes the details panel.
+function TaskName({ task, actions, className = "" }: { task: Task; actions: RowActions; className?: string }) {
+  const { text } = shortTitle(task.title);
+  return (
+    <button
+      type="button"
+      onClick={() => actions.toggle(task)}
+      aria-label={`Details: ${task.title}`}
+      title={task.title}
+      className={`text-left underline-offset-2 hover:underline ${className}`}
+    >
+      {text}
+    </button>
+  );
+}
+
+// BR-63: full name, estimate, quadrant, due date, time left, and Start / Pause / Resume, Mark done, Edit, Delete.
+// A done task shows Redo and Delete (RU-40: Redo it before editing).
+function TaskDetails({ task: t, now, today, actions }: { task: Task; now: number; today: string; actions: RowActions }) {
+  const q = quadrant(t.urgent, t.important);
+  const done = t.doneAt !== null;
+  const left = countdownMs(t, now);
+  const running = isRunning(t);
+  const btn = "flex h-8 items-center gap-1 rounded-pill px-2.5 text-xs font-extrabold";
+  return (
+    <div role="region" aria-label={`Details of ${t.title}`} className="flex flex-col gap-2 rounded-tile bg-surface p-2.5 shadow-line">
+      <p className="break-words text-[13px] font-extrabold text-ink">{t.title}</p>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-[11px]">
+        <dt className="font-bold text-muted">Estimate</dt>
+        <dd>
+          {t.estimateValue} {UNIT_LABEL[t.estimateUnit]}
+          {isQuickWin(t) && " · Quick win"}
+        </dd>
+        <dt className="font-bold text-muted">Quadrant</dt>
+        <dd>
+          {q} · {QUADRANT_LABEL[q]}
+        </dd>
+        <dt className="font-bold text-muted">Due</dt>
+        <dd className={t.dueDate && t.dueDate < today && !done ? "text-warm-label" : ""}>{t.dueDate ? formatDue(t.dueDate) : "No due date"}</dd>
+        <dt className="font-bold text-muted">Time left</dt>
+        <dd>{done ? "Done" : left < 0 ? `+${clockText(left)} over` : clockText(left)}</dd>
+      </dl>
+      <div className="flex flex-wrap gap-1.5">
+        {done ? (
+          <button type="button" onClick={() => actions.redo(t)} className={`${btn} bg-tint text-deep`}>
+            <Icon name="replay" className="text-[15px]" />
+            Redo
+          </button>
+        ) : (
+          <>
+            <button type="button" onClick={() => (running ? actions.pause(t) : actions.start(t))} className={`${btn} bg-sky text-on-sky`}>
+              <Icon name={running ? "pause" : "play_arrow"} fill className="text-[15px]" />
+              {running ? "Pause" : isPaused(t) ? "Resume" : "Start"}
+            </button>
+            <button type="button" onClick={() => actions.done(t)} className={`${btn} bg-tint text-deep`}>
+              <Icon name="task_alt" className="text-[15px]" />
+              Mark done
+            </button>
+            <button type="button" onClick={() => actions.edit(t)} className={`${btn} bg-tint text-deep`}>
+              <Icon name="edit" className="text-[15px]" />
+              Edit
+            </button>
+          </>
+        )}
+        <button type="button" onClick={() => actions.askDelete(t)} className={`${btn} bg-tint text-error`}>
+          <Icon name="delete" className="text-[15px]" />
+          Delete
+        </button>
+      </div>
+    </div>
+  );
 }
 
 // BR-56: small 🗑 button on every task.
@@ -199,7 +345,7 @@ function TaskRow({ task: t, q, today, actions, showQuadrant = false }: { task: T
         className={`mt-px h-3.5 w-3.5 shrink-0 rounded-full border-2 ${s.ring} hover:bg-white`}
       />
       <span className="min-w-0 flex-1 break-words">
-        {t.title}
+        <TaskName task={t} actions={actions} />
         {isRunning(t) && <Icon name="timer" fill className={`ml-1 align-[-2px] text-[14px] ${s.sub}`} />}
         {isPaused(t) && <Icon name="pause_circle" fill className={`ml-1 align-[-2px] text-[14px] ${s.sub}`} />}
         {(showQuadrant || isQuickWin(t) || t.dueDate) && (
@@ -248,7 +394,7 @@ function DoneRow({ task: t, q, actions }: { task: Task; q: Quadrant; actions: Ro
     <div className="flex items-start gap-1.5 text-[13px] leading-snug">
       <Icon name="check_circle" fill className={`mt-px text-[15px] ${s.sub}`} />
       <span className="min-w-0 flex-1 break-words text-muted line-through">
-        {t.title}
+        <TaskName task={t} actions={actions} className="line-through" />
         <span className="sr-only"> (done)</span>
       </span>
       <button
@@ -276,7 +422,7 @@ function ClockCard({ task, now, actions }: { task: Task; now: number; actions: R
       <div className="flex items-start gap-2.5">
         <div className="min-w-0 flex-1">
           <p className={`text-[11px] font-extrabold uppercase tracking-[0.06em] ${over ? "text-warm-label" : "text-deep"}`}>{running ? "Running" : "Paused"}</p>
-          <p className="mt-0.5 text-base font-extrabold">{task.title}</p>
+          <TaskName task={task} actions={actions} className="mt-0.5 block text-base font-extrabold" />
           <p className={`mt-0.5 text-xs ${over ? "text-warm-ink" : "text-ink-2"}`}>
             Estimate {task.estimateValue} {UNIT_LABEL[task.estimateUnit]}
             {over ? " · over time, time for a break" : ""}
@@ -312,21 +458,36 @@ function ClockCard({ task, now, actions }: { task: Task; now: number; actions: R
   );
 }
 
-function AddTask({ onAdd }: { onAdd: (t: Task) => void }) {
-  const [title, setTitle] = useState("");
-  const [value, setValue] = useState(30);
-  const [unit, setUnit] = useState<EstimateUnit>("min");
-  const [urgent, setUrgent] = useState(false);
-  const [important, setImportant] = useState(false);
-  const [due, setDue] = useState("");
+// BR-20 / BR-48: add a task; BR-60 / RU-40: the same form edits an unfinished task (same checks, Cancel keeps it).
+function TaskForm({
+  heading,
+  initial,
+  submitLabel,
+  onSave,
+  onCancel,
+}: {
+  heading: string;
+  initial?: Task;
+  submitLabel: string;
+  onSave: (fields: TaskFields) => void;
+  onCancel?: () => void;
+}) {
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [value, setValue] = useState(initial?.estimateValue ?? 30);
+  const [unit, setUnit] = useState<EstimateUnit>(initial?.estimateUnit ?? "min");
+  const [urgent, setUrgent] = useState(initial?.urgent ?? false);
+  const [important, setImportant] = useState(initial?.important ?? false);
+  const [due, setDue] = useState(initial?.dueDate ?? "");
   const [problems, setProblems] = useState<string[]>([]);
+  const idBase = initial ? `t-${initial.id}` : "t-new";
 
   const submit = () => {
     const p = validateTask(title, value);
     if (!isValidDueDate(due)) p.push("Pick a real date, or leave the due date empty.");
     setProblems(p);
     if (p.length) return;
-    onAdd({ id: newId(), title: title.trim(), estimateValue: value, estimateUnit: unit, urgent, important, startedAt: null, doneAt: null, dueDate: due || null });
+    onSave({ title: title.trim(), estimateValue: value, estimateUnit: unit, urgent, important, dueDate: due || null });
+    if (initial) return;
     setTitle("");
     setUrgent(false);
     setImportant(false);
@@ -336,15 +497,15 @@ function AddTask({ onAdd }: { onAdd: (t: Task) => void }) {
   const chip = (on: boolean) => `cursor-pointer rounded-pill px-3 py-1.5 text-xs font-extrabold ${on ? "bg-deep text-white" : "bg-tint text-deep"}`;
 
   return (
-    <Section title="Add a task">
+    <Section title={heading}>
       <label className="flex flex-col gap-1 text-xs font-bold text-muted">
         Task
         <input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} />
       </label>
       <div className="flex flex-col gap-1">
-        <label htmlFor="t-est" className="text-xs font-bold text-muted">Time estimate</label>
-        <div className="flex gap-2">
-          <input id="t-est" type="number" min={1} className={inputClass} value={value} onChange={(e) => setValue(Number(e.target.value))} />
+        <label htmlFor={`${idBase}-est`} className="text-xs font-bold text-muted">Time estimate</label>
+        <div className="flex flex-wrap gap-2">
+          <input id={`${idBase}-est`} type="number" min={1} className={`${inputClass} min-w-0`} value={value} onChange={(e) => setValue(Number(e.target.value))} />
           <select aria-label="Estimate unit" className={inputClass} value={unit} onChange={(e) => setUnit(e.target.value as EstimateUnit)}>
             <option value="min">minutes</option>
             <option value="h">hours</option>
@@ -361,7 +522,7 @@ function AddTask({ onAdd }: { onAdd: (t: Task) => void }) {
         Due date (optional)
         <input type="date" className={inputClass} value={due} onChange={(e) => setDue(e.target.value)} />
       </label>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <label className={chip(urgent)}>
           <input type="checkbox" className="sr-only" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} /> Urgent
         </label>
@@ -370,7 +531,14 @@ function AddTask({ onAdd }: { onAdd: (t: Task) => void }) {
         </label>
       </div>
       <Problems items={problems} />
-      <Button onClick={submit}>Add task</Button>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={submit}>{submitLabel}</Button>
+        {onCancel && (
+          <Button variant="secondary" onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
+      </div>
     </Section>
   );
 }

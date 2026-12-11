@@ -111,3 +111,26 @@ export function pickFallback(kind: ReminderKind, lang: Lang, random: () => numbe
   const list = FALLBACK_NOTES[lang][kind];
   return list[Math.min(list.length - 1, Math.floor(random() * list.length))];
 }
+
+// F16 / RU-41: built-in cheer-up notes after a task is finished. Approved by Evelyn in BRD v0.7.
+export const TASK_NOTES: Record<Lang, string[]> = {
+  en: [
+    "Task done! Nice work. Take a breath and enjoy the win.",
+    "One more off your list. Small steps add up.",
+    "Well done! A quick stretch before the next one?",
+    "Finished! You stayed with it, and it shows.",
+    "Great job closing that out. Keep the steady pace.",
+  ],
+  vi: [
+    "Xong việc rồi! Làm tốt lắm. Hít thở sâu và tận hưởng nhé.",
+    "Thêm một việc hoàn thành. Từng bước nhỏ sẽ thành chuyện lớn.",
+    "Giỏi lắm! Vươn vai một chút trước việc tiếp theo nhé?",
+    "Hoàn thành rồi! Bạn đã kiên trì và kết quả thật rõ ràng.",
+    "Tuyệt vời! Cứ giữ nhịp độ đều đặn như vậy nhé.",
+  ],
+};
+
+export function pickTaskNote(lang: Lang, random: () => number): string {
+  const list = TASK_NOTES[lang];
+  return list[Math.min(list.length - 1, Math.floor(random() * list.length))];
+}

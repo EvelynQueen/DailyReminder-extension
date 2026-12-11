@@ -17,7 +17,7 @@ DailyReminder promises **healthy breaks that keep you productive**: a Chrome ext
 | --- | --- |
 | Project | DailyReminder (Chrome extension) |
 | Author / BA | Evelyn |
-| Version | 0.6 (F13 delete task, F14 centred pop-up window; approved by Evelyn) |
+| Version | 0.7 (F15 edit task, F16 task cheer-up note, F17 stop while Chrome is closed, F18 short task names; approved by Evelyn) |
 | Date | 2026-12-11 |
 | Reviewers | Evelyn's friends and colleagues (also the UAT testers) |
 | Status | Draft |
@@ -88,6 +88,10 @@ Scope is ranked with MoSCoW so the health promise ships first: reminders and the
 | F14 | Centred pop-up window: every reminder, mood check-in, task break suggestion and quote appears in a small window in the middle of the Chrome window, instead of a corner notification | Must | Reminders are easy to miss in the corner; the core promise (F1) depends on being seen |
 | F12 | Task countdown: countdown clock, pause and resume, done tasks crossed out, redo, and a list for overdue or undated tasks | Should | Lets the user pause work for a break and see what is done today |
 | F11 | Task quick-win sorting: sort tasks by quadrant, then estimate, then due date; label quick wins | Should | Helps the user pick short tasks that fit between breaks |
+| F15 | Edit an unfinished task | Should | Lets the user fix a name, estimate, flags or due date without deleting the task |
+| F16 | Cheer-up note when a task is finished | Should | Rewards finishing work and supports mood (OBJ-4) |
+| F17 | Stop all counting and reminders while Chrome is fully closed | Must | Time away from Chrome must not run task clocks or hurt the summary |
+| F18 | Short task names (first 3 words) with a details panel | Should | Keeps the task boxes readable; details and actions are one click away |
 
 **Out of scope (this version):**
 
@@ -243,6 +247,30 @@ Scope is ranked with MoSCoW so the health promise ships first: reminders and the
 | BR-58 | When several items come at the same time (e.g. merged reminders, RU-05, or a quote), they are shown as separate cards stacked in **one** window; each card keeps its own buttons and is counted separately (RU-39). | Must |
 | BR-59 | Task break suggestions (RU-13) and quotes (RU-08) appear as cards with a **Close** button (RU-39). | Must |
 
+**F15 Edit a task (Should)**
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| BR-60 | The user can edit an unfinished task (not started, running or paused): name, estimate and unit, urgent, important, due date. The same checks as adding apply (BR-20, BR-48). A done task must be Redone first (BR-54). Edit is in the task's details panel (BR-63). | Should |
+
+**F16 Cheer-up note when a task is finished (Should)**
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| BR-61 | When the user presses **Mark done**, a short cheer-up note appears in the Tasks tab until the user closes it (RU-41). | Should |
+
+**F17 Stop counting while Chrome is closed (Must)**
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| BR-62 | While Chrome is fully closed nothing counts: no task running time, no reminders, nothing recorded as Missed (RU-42). | Must |
+
+**F18 Short task names with details (Should)**
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| BR-63 | A task name longer than 3 words is shown as its first 3 words followed by "…" (RU-43). Clicking the name opens a details panel below the row: full name, estimate, quadrant, due date, time left, and the buttons Start / Pause / Resume, Mark done, Edit (BR-60) and Delete (BR-56). Clicking the name again closes it. | Should |
+
 ## 8. Non-functional requirements
 
 | ID | Category | Requirement | Source |
@@ -379,6 +407,40 @@ A task's quadrant comes only from the two yes/no flags the user sets. Tasks are 
 | RU-38 | **Pop-up window:** opens centred on the current Chrome window, on top and focused. A break reminder card has **Start break**, **Snooze** and **Skip** (BR-04); a mood card has the 5 emojis and **Snooze** (BR-42). Closing the window with X = **Skip** for every break reminder still waiting in it (RU-04); a mood check-in stays rateable (RU-27). With no answer for 5 minutes, a break reminder card counts as **Missed** (RU-03) and a mood card closes (RU-27). The window closes when its last card is answered or closed. Quiet hours (RU-06), the 3-per-hour limit (RU-05) and the tour (RU-20) work as before. The "notifications" permission is no longer needed. |
 | RU-39 | **Several at once:** a new item that comes while the window is open is added as a new card to the same window. Task break suggestion and quote cards have a Close button and close by themselves after 5 minutes. |
 
+**Edit a task (F15)**
+
+| ID | Rule |
+| --- | --- |
+| RU-40 | **Edit:** saving moves the task to its new quadrant or list (RU-30, RU-36). For a started task the running time is kept, so the countdown = new estimate − running time (RU-32). Cancel keeps the task as it was. Done tasks cannot be edited. |
+
+**Task cheer-up note (F16)**
+
+| ID | Rule |
+| --- | --- |
+| RU-41 | **Task cheer-up note:** AI note first (counts toward the 20 daily calls, NFR-04; 3-second limit, NFR-03). The AI gets only: "task finished", "on time" or "over estimate", the number of tasks done today, and the time of day; never the task name or any task text (BR-15). Otherwise a built-in note (5 English, 5 Vietnamese, below), in the note language (BR-35). No note during quiet hours (RU-06). |
+
+Built-in task notes (approved by Evelyn in v0.7):
+
+| # | English | Vietnamese |
+| --- | --- | --- |
+| 1 | Task done! Nice work. Take a breath and enjoy the win. | Xong việc rồi! Làm tốt lắm. Hít thở sâu và tận hưởng nhé. |
+| 2 | One more off your list. Small steps add up. | Thêm một việc hoàn thành. Từng bước nhỏ sẽ thành chuyện lớn. |
+| 3 | Well done! A quick stretch before the next one? | Giỏi lắm! Vươn vai một chút trước việc tiếp theo nhé? |
+| 4 | Finished! You stayed with it, and it shows. | Hoàn thành rồi! Bạn đã kiên trì và kết quả thật rõ ràng. |
+| 5 | Great job closing that out. Keep the steady pace. | Tuyệt vời! Cứ giữ nhịp độ đều đặn như vậy nhé. |
+
+**Chrome closed (F17)**
+
+| ID | Rule |
+| --- | --- |
+| RU-42 | **Chrome closed:** the app saves an "alive" time every minute; on the next Chrome start, the time after the last alive time counts as closed (accurate to about 1 minute). On reopen: a task that was running is paused at the last alive time (the user presses Resume); break reminders still waiting unanswered are dropped and not recorded (like quiet hours, RU-06); all reminder cycles start fresh from the moment Chrome opens. Mood check-ins stay rateable until their RU-26 deadline. |
+
+**Short task names (F18)**
+
+| ID | Rule |
+| --- | --- |
+| RU-43 | Words are split on spaces. A name of 3 words or fewer is shown in full; a longer name shows its first 3 words + "…". The full name is always shown in the details panel. |
+
 ## 10. Assumptions, constraints and dependencies
 
 | Type | Item |
@@ -467,3 +529,4 @@ A task's quadrant comes only from the two yes/no flags the user sets. Tasks are 
 | 0.4 | 2026-12-11 | New features F9 undo water log (Must; BR-38 to BR-40, RU-24, RU-25), F10 mood check-ins (Should; BR-41 to BR-46, RU-26 to RU-29) and F11 task quick-win sorting (Should; BR-47 to BR-50, RU-30, RU-31), with Evelyn's answers to Q-A1 to Q-C4. Changed: BR-36 replaced by the check-ins; OBJ-4 uses the check-in average; BR-08, BR-09, RU-01 and RU-23 updated for the calculated water amount and the − button; BR-15, NFR-02 and RU-11 now allow today's latest mood (number 1-5) in the AI context; NFR-01 lists mood data; RU-10 sorts inside each box. |
 | 0.5 | 2026-12-11 | New feature F12 task countdown (Should; BR-51 to BR-55, RU-32 to RU-36): countdown clock with "over" time, pause/resume (one task at a time), done tasks crossed out until midnight, Redo, and an "Overdue or no due date" list below the boxes. Changed: BR-22 and RU-13 (running time only, no suggestions while paused), BR-49 and RU-10 text. Replaces the Q25a decision of no Pause. |
 | 0.6 | 2026-12-11 | New F13 delete a task (Should; BR-56, RU-37) and F14 centred pop-up window (Must; BR-57 to BR-59, RU-38, RU-39). Changed: BR-04 (3 buttons in the window, X = Skip), BR-42 (rate in the window), RU-04, RU-27, and the notifications dependency. Replaces the Q7 decision of a corner notification. |
+| 0.7 | 2026-12-11 | New F15 edit an unfinished task (Should; BR-60, RU-40), F16 cheer-up note when a task is finished (Should; BR-61, RU-41, 10 built-in notes), F17 stop counting while Chrome is closed (Must; BR-62, RU-42) and F18 short task names with a details panel (Should; BR-63, RU-43). |

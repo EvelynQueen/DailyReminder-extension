@@ -1,5 +1,6 @@
 import {
   changeTourPorts,
+  checkChromeReopened,
   handleAlarm,
   handleGetNote,
   handleLogWater,
@@ -7,6 +8,7 @@ import {
   handlePopupClosed,
   handleRateMood,
   handleSubtractWater,
+  handleTaskNote,
   handleTestKey,
   handleTourEnded,
   initDefaults,
@@ -24,20 +26,27 @@ import type { Request } from "../lib/messages";
 chrome.runtime.onInstalled.addListener(() => {
   void serial(async () => {
     await initDefaults();
+    await checkChromeReopened(); // F17 / RU-42
     await syncAll(false);
   });
 });
 
 // NFR-05: reminders keep working after the browser restarts.
+// F17 / RU-42: if Chrome was closed, the closed time is not counted.
 chrome.runtime.onStartup.addListener(() => {
   void serial(async () => {
     await initDefaults();
+    await checkChromeReopened();
     await syncAll(true);
   });
 });
 
+// F17 / RU-42: an alarm that was due while Chrome was closed may fire before onStartup, so check first.
 chrome.alarms.onAlarm.addListener((alarm) => {
-  void serial(() => handleAlarm(alarm.name));
+  void serial(async () => {
+    await checkChromeReopened();
+    await handleAlarm(alarm.name);
+  });
 });
 
 // RU-38: closing the pop-up window with X = Skip for the break reminders still waiting in it.
@@ -86,6 +95,9 @@ chrome.runtime.onMessage.addListener((message: Request, sender, sendResponse) =>
       case "subtractWater":
         // BR-38 / RU-25.
         return handleSubtractWater(message.amountMl);
+      case "taskNote":
+        // F16 / BR-61 / RU-41. Uses the queue inside; the AI call runs outside it.
+        return handleTaskNote(message.taskId);
     }
   };
   run().then(sendResponse, () => sendResponse(undefined));

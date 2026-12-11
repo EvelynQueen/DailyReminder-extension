@@ -136,6 +136,11 @@ export function finishTask(t: Task, now: number): Task {
   return { ...t, runMs: elapsedMs(t, now), runningSince: null, doneAt: now };
 }
 
+/** RU-41: a finished task is "on time" when its running time did not pass its estimate. */
+export function finishedOnTime(t: Task): boolean {
+  return t.doneAt !== null && countdownMs(t, t.doneAt) >= 0;
+}
+
 // RU-35 / BR-54: Redo: not done any more, clock back to the full estimate (not started).
 // Today's "tasks done" goes down because tasksDoneOn counts doneAt (BR-16).
 export function redoTask(t: Task): Task {
@@ -147,6 +152,28 @@ export function redoTask(t: Task): Task {
 // a task finished today no longer counts in "tasks done" (tasksDoneOn counts the task list, BR-16).
 export function deleteTask(tasks: Task[], id: string): Task[] {
   return tasks.filter((t) => t.id !== id);
+}
+
+/** BR-60: the fields the user can change when editing a task. */
+export type TaskFields = Pick<Task, "title" | "estimateValue" | "estimateUnit" | "urgent" | "important" | "dueDate">;
+
+/** RU-40: only unfinished tasks (not started, running or paused) can be edited; a done task is Redone first. */
+export const canEdit = (t: Task) => t.doneAt === null;
+
+// RU-40 / BR-60: save the edited fields. The clock (start time, running time, current run) is kept,
+// so the countdown becomes the new estimate minus the time already run (RU-32).
+// The quadrant and the place in the boxes or the list below follow from the new fields (RU-30, RU-36).
+export function editTask(t: Task, fields: TaskFields): Task {
+  if (!canEdit(t)) return t;
+  return { ...t, ...fields, title: fields.title.trim(), dueDate: fields.dueDate || null };
+}
+
+// RU-43 / BR-63: names longer than 3 words show the first 3 words + "…". Words are split on spaces.
+export const SHORT_TITLE_WORDS = 3;
+export function shortTitle(title: string): { text: string; shortened: boolean } {
+  const words = title.trim().split(/\s+/).filter(Boolean);
+  if (words.length <= SHORT_TITLE_WORDS) return { text: title.trim(), shortened: false };
+  return { text: `${words.slice(0, SHORT_TITLE_WORDS).join(" ")}…`, shortened: true };
 }
 
 // RU-13: when running time passes the estimate, suggest a break once, then every 30 minutes of running time.

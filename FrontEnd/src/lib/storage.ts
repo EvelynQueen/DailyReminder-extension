@@ -32,6 +32,8 @@ export interface StoreShape {
   keyStatus: KeyStatus;
   moodNotif: MoodNotifState;
   popup: PopupState;
+  /** F17 / RU-42: last time the background was alive (saved every minute). */
+  lastAlive: number;
 }
 
 export type StoreKey = keyof StoreShape;
