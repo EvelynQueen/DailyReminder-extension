@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyMissed, applySkip, applySnooze, applySnoozeReturn, applyStartBreak, recordShown } from "../src/lib/reminderActions";
+import { answerWithManualDrink, applyManualDrink, applyMissed, applySkip, applySnooze, applySnoozeReturn, applyStartBreak, recordShown } from "../src/lib/reminderActions";
 import { DEFAULT_SNOOZE_MIN, MAX_SNOOZES, RESPONSE_WINDOW_MIN, defaultReminders, newCustomReminder, validateReminder } from "../src/lib/reminders";
 import { newDay } from "../src/lib/day";
 import { defaultWaterSettings } from "../src/lib/water";
@@ -102,5 +102,38 @@ describe("F1 health reminders", () => {
   it("Q16: each first appearance is counted for 'done vs shown today'", () => {
     const d = recordShown(recordShown(day(), "stand"), "stand");
     expect(d.byReminder.stand).toEqual({ shown: 2, done: 0 });
+  });
+});
+
+describe("BR-37 / RU-23 manual drink", () => {
+  it("RU-23 a manual drink adds to the water total only, no Done is counted", () => {
+    const res = applyManualDrink(day(), 300);
+    expect(res.day.waterMl).toBe(300);
+    expect(res.day.done).toBe(0);
+    expect(res.day.byReminder).toEqual({});
+  });
+
+  it("RU-23 / BR-10 a manual drink reports a newly reached milestone once", () => {
+    const first = applyManualDrink(day(), 500);
+    expect(first.milestone).toBe("quarter");
+    const again = applyManualDrink(first.day, 50);
+    expect(again.milestone).toBeNull();
+  });
+
+  it("RU-23 a waiting water reminder is answered as Done and the typed amount is added once", () => {
+    const res = answerWithManualDrink(day(), occ("water"), 400, water)!;
+    expect(res.day.waterMl).toBe(400);
+    expect(res.day.done).toBe(1);
+    expect(res.occ.status).toBe("done");
+  });
+
+  it("RU-23 a snoozed water reminder is answered too", () => {
+    const res = answerWithManualDrink(day(), occ("water", { status: "snoozed", snoozeCount: 1 }), 250, water)!;
+    expect(res.occ.status).toBe("done");
+    expect(res.day.waterMl).toBe(250);
+  });
+
+  it("RU-23 a manual drink never answers a non-water reminder", () => {
+    expect(answerWithManualDrink(day(), occ("stand"), 250, water)).toBeNull();
   });
 });

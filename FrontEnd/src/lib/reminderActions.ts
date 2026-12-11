@@ -44,6 +44,23 @@ export function applyStartBreak(day: DayRecord, occ: Occurrence, water: WaterSet
   return { day: next, occ: { ...occ, status: "done", milestone }, milestone };
 }
 
+// BR-37 / RU-23: a drink logged by hand adds to today's water total only (no Done is counted).
+// It still reports a newly reached milestone (BR-10), each once a day.
+export function applyManualDrink(day: DayRecord, amountMl: number): { day: DayRecord; milestone: MilestoneId | null } {
+  const after = addDrink(day.waterMl, amountMl);
+  const m = nextMilestone(day.waterMl, after, day.goalMl, day.milestonesShown);
+  return { day: { ...day, waterMl: after, milestonesShown: [...day.milestonesShown, ...m.crossed] }, milestone: m.milestone };
+}
+
+// RU-23: a manual drink answers a water reminder that is waiting (on screen or snoozed): it is recorded as Done
+// and the typed amount is added once (the same rule as Start break, RU-01, with the amount the user logged).
+export function answerWithManualDrink(day: DayRecord, occ: Occurrence, amountMl: number, water: WaterSettings): StartBreakResult | null {
+  if (occ.kind !== "water") return null;
+  const waiting = occ.status === "snoozed" ? applySnoozeReturn(occ) : occ;
+  if (!waiting) return null;
+  return applyStartBreak(day, waiting, { ...water, perDrinkMl: amountMl });
+}
+
 export type SnoozeOutcome = "snoozed" | "skipped";
 
 // RU-02 Snooze: the 1st snooze brings the reminder back later.

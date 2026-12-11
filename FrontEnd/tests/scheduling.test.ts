@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MAX_PER_WINDOW, MERGE_MS, WINDOW_MS, decideSlot } from "../src/lib/rateLimit";
-import { decideDue, decideSnoozeReturn } from "../src/lib/scheduler";
+import { decideDue, decideSnoozeReturn, restartWaterCycles } from "../src/lib/scheduler";
 import { isQuiet, quietEndsAt, validateQuietWindow } from "../src/lib/quietHours";
 import { defaultReminders } from "../src/lib/reminders";
 import type { QuietWindow } from "../src/lib/types";
@@ -107,5 +107,21 @@ describe("RU-06 quiet hours", () => {
     expect(validateQuietWindow(win("10:00", "10:00")).length).toBeGreaterThan(0);
     expect(validateQuietWindow(win("10:00", "11:00", [])).length).toBeGreaterThan(0);
     expect(validateQuietWindow(win("25:00", "11:00")).length).toBeGreaterThan(0);
+  });
+});
+
+describe("RU-23 manual drink restarts the water cycle", () => {
+  it("RU-23 every enabled water reminder starts a fresh cycle from now; others keep their time", () => {
+    const water = { ...defaultReminders()[0], enabled: true }; // every 45 min
+    const eyes = { ...defaultReminders()[2], enabled: true };
+    const schedule = { water: { nextDueAt: t0 + 5 * M, cycleMin: 45 }, eyes: { nextDueAt: t0 + 7 * M, cycleMin: 20 } };
+    const next = restartWaterCycles([water, eyes], schedule, t0);
+    expect(next.water).toEqual({ nextDueAt: t0 + 45 * M, cycleMin: 45 });
+    expect(next.eyes).toEqual(schedule.eyes);
+  });
+
+  it("RU-23 a water reminder that is turned off is not scheduled", () => {
+    const water = { ...defaultReminders()[0], enabled: false };
+    expect(restartWaterCycles([water], {}, t0)).toEqual({});
   });
 });

@@ -5,6 +5,8 @@ import { rollDay, tasksDoneOn, isValidMood } from "../lib/day";
 import { isQuiet, quietEndsAt } from "../lib/quietHours";
 import { canShowQuote, pickNextQuote } from "../lib/quotes";
 import {
+  answerWithManualDrink,
+  applyManualDrink,
   applyMissed,
   applySkip,
   applySnooze,
@@ -13,13 +15,14 @@ import {
   recordShown,
 } from "../lib/reminderActions";
 import { DEFAULT_SNOOZE_MIN, RESPONSE_WINDOW_MIN, defaultReminders, formatDuration } from "../lib/reminders";
-import { decideDue, decideSnoozeReturn } from "../lib/scheduler";
+import { decideDue, decideSnoozeReturn, restartWaterCycles } from "../lib/scheduler";
 import { defaultSettings, languageFromChrome } from "../lib/settings";
 import { getItem, setItem } from "../lib/storage";
 import { isOverEstimate, isRunning, nextBreakSuggestionAt } from "../lib/tasks";
 import { MINUTE_MS, newId, nextMidnight } from "../lib/time";
-import type { NoteReply } from "../lib/messages";
-import type { DayRecord, Occurrence, ScheduleEntry, Settings } from "../lib/types";
+import { isValidDrinkAmount } from "../lib/water";
+import type { LogWaterReply, NoteReply } from "../lib/messages";
+import type { DayRecord, MilestoneId, Occurrence, ReminderKind, ScheduleEntry, Settings } from "../lib/types";
 
 const MISSED_MS = RESPONSE_WINDOW_MIN * MINUTE_MS; // RU-03 (Q9: 5 minutes)
 const OLD_OCCURRENCE_MS = 12 * 60 * MINUTE_MS;
@@ -352,35 +355,91 @@ export async function handleSkip(occId: string): Promise<void> {
 
 // ---------- messages from the popup / break window ----------
 
-// BR-13 + F4: the note shown after Done. The AI call happens outside the queue so other events aren't held up.
+// F4: build the note request (anonymous context only, NFR-02) and reserve one of today's 20 AI calls (NFR-04).
+// Must run inside the queue; `today` must be the latest saved day.
+async function prepareNoteRequest(
+  today: DayRecord,
+  settings: Settings,
+  now: number,
+  kind: ReminderKind,
+  reminderId: string,
+  milestone: MilestoneId | null,
+): Promise<NoteRequest> {
+  const [apiKey, keyStatus] = await Promise.all([readApiKey(), getItem("keyStatus")]);
+  const quiet = isQuiet(new Date(now), settings.quietWindows);
+  const status = keyStatus ?? (apiKey ? "unknown" : "none");
+  const calls = today.aiCalls;
+  if (apiKey && status !== "rejected" && !quiet && calls < AI_DAILY_CAP) await setItem("today", { ...today, aiCalls: calls + 1 });
+  const ctx = buildNoteContext({
+    reminder: { kind },
+    stats: today.byReminder[reminderId] ?? { shown: 0, done: 0 },
+    water: { waterMl: today.waterMl, goalMl: today.goalMl },
+    milestone,
+    now: new Date(now),
+    language: settings.language,
+  });
+  return { ctx, kind, apiKey, keyStatus: status, aiCallsToday: calls, quiet, userCheer: settings.water.cheerMessage };
+}
+
+// Runs the AI call outside the queue so other events aren't held up. RU-22: a rejected key is remembered.
+async function finishNote(prep: NoteRequest): Promise<NoteReply> {
+  const note = await getNote(prep, { callModel, random: Math.random });
+  if (note.keyRejected) await serial(() => setItem("keyStatus", "rejected"));
+  return { note, keyProblem: note.keyRejected || prep.keyStatus === "rejected" };
+}
+
+// BR-13 + F4: the note shown after Done.
 export async function handleGetNote(occId: string): Promise<NoteReply> {
   const prep = await serial(async (): Promise<NoteRequest | null> => {
     const now = Date.now();
     const occs = await loadOccurrences();
     const occ = occs[occId];
     if (!occ || occ.status !== "done") return null;
-    const [settings, apiKey, keyStatus, today] = await Promise.all([loadSettings(), readApiKey(), getItem("keyStatus"), ensureToday(now)]);
-    const quiet = isQuiet(new Date(now), settings.quietWindows);
-    const status = keyStatus ?? (apiKey ? "unknown" : "none");
-    const calls = today.aiCalls;
-    // NFR-04: reserve one of today's 20 calls before calling.
-    if (apiKey && status !== "rejected" && !quiet && calls < AI_DAILY_CAP) await setItem("today", { ...today, aiCalls: calls + 1 });
+    const [settings, today] = await Promise.all([loadSettings(), ensureToday(now)]);
     delete occs[occId];
     await setItem("occurrences", occs);
-    const ctx = buildNoteContext({
-      reminder: { kind: occ.kind },
-      stats: today.byReminder[occ.reminderId] ?? { shown: 0, done: 0 },
-      water: { waterMl: today.waterMl, goalMl: today.goalMl },
-      milestone: occ.milestone,
-      now: new Date(now),
-      language: settings.language,
-    });
-    return { ctx, kind: occ.kind, apiKey, keyStatus: status, aiCallsToday: calls, quiet, userCheer: settings.water.cheerMessage };
+    return prepareNoteRequest(today, settings, now, occ.kind, occ.reminderId, occ.milestone);
   });
   if (!prep) return { note: { text: null, source: "none", usedCall: false, keyRejected: false }, keyProblem: false };
-  const note = await getNote(prep, { callModel, random: Math.random });
-  if (note.keyRejected) await serial(() => setItem("keyStatus", "rejected")); // RU-22
-  return { note, keyProblem: note.keyRejected || prep.keyStatus === "rejected" };
+  return finishNote(prep);
+}
+
+// BR-37 / RU-23: a drink logged by hand from the popup.
+// - adds the amount to today's water total (no Done), or answers a waiting water reminder as Done (water added once);
+// - restarts the water reminder's cycle from now;
+// - if a milestone is reached (BR-10), returns a cheer-up note: AI first, else the user's message, else built-in.
+export async function handleLogWater(amountMl: number): Promise<LogWaterReply> {
+  if (!isValidDrinkAmount(amountMl)) return { ok: false, note: null };
+  const prep = await serial(async (): Promise<NoteRequest | null> => {
+    const now = Date.now();
+    const [settings, occs, reminders, schedule] = await Promise.all([loadSettings(), loadOccurrences(), loadReminders(), getItem("schedule")]);
+    let today = await ensureToday(now);
+    let milestone: MilestoneId | null;
+    let reminderId = "manual";
+
+    const waiting = Object.values(occs).find((o) => o.kind === "water" && (o.status === "pending" || o.status === "snoozed"));
+    const answered = waiting ? answerWithManualDrink(today, waiting, amountMl, settings.water) : null;
+    if (waiting && answered) {
+      today = answered.day;
+      milestone = answered.milestone;
+      reminderId = waiting.reminderId;
+      delete occs[waiting.id];
+      await setItem("occurrences", occs);
+      await closeOccurrence(waiting.id);
+    } else {
+      const res = applyManualDrink(today, amountMl);
+      today = res.day;
+      milestone = res.milestone;
+    }
+    await setItem("today", today);
+
+    const next = restartWaterCycles(reminders, schedule ?? {}, now);
+    await setItem("schedule", next);
+    for (const r of reminders) if (r.kind === "water" && r.enabled) await setAlarm(`due:${r.id}`, next[r.id].nextDueAt);
+
+    return milestone ? prepareNoteRequest(today, settings, now, "water", reminderId, milestone) : null;
+  });
+  return { ok: true, note: prep ? await finishNote(prep) : null };
 }
 
 // BR-32: test the saved key.

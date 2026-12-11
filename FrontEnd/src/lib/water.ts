@@ -13,6 +13,11 @@ export function addDrink(totalMl: number, perDrinkMl: number): number {
   return totalMl + perDrinkMl;
 }
 
+// BR-37: a drink logged by hand must be a whole number of ml above 0.
+export function isValidDrinkAmount(ml: number): boolean {
+  return Number.isInteger(ml) && ml > 0;
+}
+
 // BR-10 (Q13b): cheer-up milestones at 1/4, 1/3, 1/2 of the goal and the goal itself.
 export const MILESTONES: { id: MilestoneId; fraction: number }[] = [
   { id: "quarter", fraction: 1 / 4 },

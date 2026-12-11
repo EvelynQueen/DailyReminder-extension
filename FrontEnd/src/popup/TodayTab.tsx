@@ -1,11 +1,13 @@
+import { useState } from "react";
 import { KEY_PROBLEM_MESSAGE } from "../lib/aiNote";
 import { newDay } from "../lib/day";
 import { greeting } from "../lib/greeting";
+import { send, type NoteReply } from "../lib/messages";
 import { defaultSettings } from "../lib/settings";
 import { dayKey } from "../lib/time";
-import { MILESTONES, formatMl } from "../lib/water";
+import { MILESTONES, formatMl, isValidDrinkAmount } from "../lib/water";
 import type { MilestoneId } from "../lib/types";
-import { Icon, Logo, Notice } from "./ui";
+import { Button, Icon, Logo, Notice, Problems } from "./ui";
 import { useStored } from "./useStored";
 
 const MILESTONE_LABEL: Record<MilestoneId, string> = { quarter: "¼", third: "⅓", half: "½", goal: "Goal" };
@@ -27,6 +29,26 @@ export function TodayTab({ onOpenSettings }: { onOpenSettings: () => void }) {
   const comma = hello.indexOf(", ");
   const smallLine = comma >= 0 ? hello.slice(0, comma + 1) : null;
   const bigLine = comma >= 0 ? hello.slice(comma + 2) : hello;
+
+  // BR-37 / RU-23: log a drink by hand. The background adds it, restarts the water cycle,
+  // and returns a cheer-up note when a milestone is reached (BR-10).
+  const [busy, setBusy] = useState(false);
+  const [other, setOther] = useState("");
+  const [problems, setProblems] = useState<string[]>([]);
+  const [cheer, setCheer] = useState<NoteReply | null>(null);
+  const [added, setAdded] = useState<string | null>(null);
+
+  const logWater = async (amountMl: number) => {
+    if (!isValidDrinkAmount(amountMl)) return setProblems(["Type a whole number of ml, more than 0."]);
+    setProblems([]);
+    setBusy(true);
+    const reply = await send({ type: "logWater", amountMl });
+    setBusy(false);
+    if (!reply?.ok) return setProblems(["Couldn't add the water. Please try again."]);
+    setAdded(`Added ${formatMl(amountMl)}.`);
+    setOther("");
+    setCheer(reply.note?.note.text ? reply.note : null);
+  };
 
   return (
     <>
@@ -65,12 +87,24 @@ export function TodayTab({ onOpenSettings }: { onOpenSettings: () => void }) {
             }}
           />
           <div className="absolute inset-0 flex flex-col px-[18px] py-4">
-            <div>
-              <p className="text-xs font-extrabold uppercase tracking-[0.06em] text-deep">Water today</p>
-              <p className="mt-0.5 flex items-baseline gap-1.5">
-                <span className="font-display text-[40px] font-semibold leading-none">{today.waterMl.toLocaleString("en-US")}</span>
-                <span className="text-sm font-bold text-ink-2">/ {formatMl(today.goalMl)}</span>
-              </p>
+            <div className="flex items-start justify-between gap-2.5">
+              <div>
+                <p className="text-xs font-extrabold uppercase tracking-[0.06em] text-deep">Water today</p>
+                <p className="mt-0.5 flex items-baseline gap-1.5">
+                  <span className="font-display text-[40px] font-semibold leading-none">{today.waterMl.toLocaleString("en-US")}</span>
+                  <span className="text-sm font-bold text-ink-2">/ {formatMl(today.goalMl)}</span>
+                </p>
+              </div>
+              {/* BR-37: one tap adds the amount per drink (design 1a). */}
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void logWater(settings.water.perDrinkMl)}
+                aria-label={`Add ${formatMl(settings.water.perDrinkMl)} of water`}
+                className="flex h-10 shrink-0 items-center gap-1 rounded-pill bg-surface px-3.5 text-sm font-extrabold text-ink shadow-float active:scale-95 disabled:opacity-60"
+              >
+                <Icon name="water_drop" fill className="text-[18px] text-ocean" />+{settings.water.perDrinkMl} ml
+              </button>
             </div>
             <div className="flex-1" />
             {/* BR-10: milestones 1/4, 1/3, 1/2 and the goal. */}
@@ -91,6 +125,57 @@ export function TodayTab({ onOpenSettings }: { onOpenSettings: () => void }) {
             </div>
           </div>
         </section>
+
+        {/* BR-37: or type a different amount. */}
+        <form
+          className="flex items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void logWater(Number(other));
+          }}
+        >
+          <label htmlFor="other-ml" className="text-[13px] font-bold text-ink-2">Other amount</label>
+          <input
+            id="other-ml"
+            type="number"
+            min={1}
+            step={1}
+            inputMode="numeric"
+            placeholder="ml"
+            className="h-9 w-20 rounded-tile border-2 border-outline bg-surface px-2 text-right text-sm font-bold text-ink"
+            value={other}
+            onChange={(e) => setOther(e.target.value)}
+          />
+          <span className="text-[13px] font-bold text-ink-2">ml</span>
+          <Button type="submit" variant="secondary" className="ml-auto h-9" disabled={busy || other.trim() === ""}>
+            Add
+          </Button>
+        </form>
+        <Problems items={problems} />
+        <p className="sr-only" aria-live="polite">{added}</p>
+
+        {/* RU-23 / BR-10: cheer-up note when a manual drink reaches a milestone. */}
+        {cheer?.note.text && (
+          <section
+            aria-label="Cheer-up note"
+            className="relative flex flex-col gap-2.5 rounded-hero p-4"
+            style={{ background: "linear-gradient(180deg, var(--color-sky-top), var(--color-note-bottom))" }}
+          >
+            <div className="flex items-center gap-2">
+              <span
+                className={`flex items-center gap-1 rounded-pill px-[9px] py-1 text-[11px] font-extrabold ${cheer.note.source === "ai" ? "bg-deep text-white" : "bg-surface text-deep"}`}
+              >
+                <Icon name={cheer.note.source === "ai" ? "auto_awesome" : "chat_bubble"} fill className="text-[14px]" />
+                {cheer.note.source === "ai" ? "AI note" : "Note"}
+              </span>
+              <button type="button" onClick={() => setCheer(null)} aria-label="Close note" className="ml-auto grid h-7 w-7 place-items-center rounded-tile text-deep hover:bg-white/60">
+                <Icon name="close" className="text-[18px]" />
+              </button>
+            </div>
+            <p className="font-display text-lg font-medium leading-[1.35]" aria-live="polite">{cheer.note.text}</p>
+            {cheer.keyProblem && <Notice tone="warn">{KEY_PROBLEM_MESSAGE}</Notice>}
+          </section>
+        )}
       </div>
     </>
   );

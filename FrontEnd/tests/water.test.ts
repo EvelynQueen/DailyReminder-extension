@@ -4,6 +4,7 @@ import {
   DEFAULT_PER_DRINK_ML,
   WATER_DISCLAIMER,
   addDrink,
+  isValidDrinkAmount,
   isValidWeight,
   nextMilestone,
   recommendGoal,
@@ -63,5 +64,15 @@ describe("F1a / F1b water", () => {
     const m = nextMilestone(0, 700, 2000, []);
     expect(m.milestone).toBe("third");
     expect(m.crossed).toEqual(["quarter", "third"]);
+  });
+});
+
+describe("BR-37 typed water amount", () => {
+  it("BR-37 a typed amount must be a whole number of ml above 0", () => {
+    expect(isValidDrinkAmount(250)).toBe(true);
+    expect(isValidDrinkAmount(1)).toBe(true);
+    expect(isValidDrinkAmount(0)).toBe(false);
+    expect(isValidDrinkAmount(-100)).toBe(false);
+    expect(isValidDrinkAmount(12.5)).toBe(false);
   });
 });

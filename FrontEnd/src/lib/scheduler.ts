@@ -1,7 +1,7 @@
 import { decideSlot, recentSlots } from "./rateLimit";
 import { isQuiet, quietEndsAt } from "./quietHours";
 import { MINUTE_MS } from "./time";
-import type { QuietWindow, Reminder } from "./types";
+import type { QuietWindow, Reminder, ScheduleEntry } from "./types";
 
 export type DueDecision =
   | { kind: "show"; slots: number[]; nextDueAt: number }
@@ -35,6 +35,15 @@ export function decideDue(input: DueInput): DueDecision {
   if (slot.kind === "wait") return { kind: "wait", retryAt: slot.until };
   const kept = recentSlots(slots, now);
   return { kind: "show", slots: slot.kind === "new" ? [...kept, now] : kept, nextDueAt: now + cycleMs };
+}
+
+// RU-23: after a manual drink, every enabled water reminder starts a fresh cycle from now.
+export function restartWaterCycles(reminders: Reminder[], schedule: Record<string, ScheduleEntry>, now: number): Record<string, ScheduleEntry> {
+  const next = { ...schedule };
+  for (const r of reminders) {
+    if (r.kind === "water" && r.enabled) next[r.id] = { nextDueAt: now + r.cycleMin * MINUTE_MS, cycleMin: r.cycleMin };
+  }
+  return next;
 }
 
 // A snoozed reminder coming back (RU-02). It is the same reminder, so it does not take a new RU-05 slot.

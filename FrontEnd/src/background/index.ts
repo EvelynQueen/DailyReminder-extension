@@ -2,6 +2,7 @@ import {
   changeTourPorts,
   handleAlarm,
   handleGetNote,
+  handleLogWater,
   handleSetMood,
   handleSkip,
   handleSnooze,
@@ -96,6 +97,9 @@ chrome.runtime.onMessage.addListener((message: Request, sender, sendResponse) =>
       case "tourEnded":
         await serial(() => handleTourEnded());
         return { ok: true };
+      case "logWater":
+        // BR-37 / RU-23. Uses the queue inside; the AI call (if any) runs outside it.
+        return handleLogWater(message.amountMl);
     }
   };
   run().then(sendResponse, () => sendResponse(undefined));
