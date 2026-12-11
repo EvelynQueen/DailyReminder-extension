@@ -1,13 +1,18 @@
 import { useState } from "react";
-import { KIND_LABEL, defaultReminders, formatDuration, newCustomReminder, validateReminder } from "../lib/reminders";
-import { newId } from "../lib/time";
-import type { Reminder } from "../lib/types";
-import { Button, Field, Problems, Section, inputClass } from "./ui";
+import { WEEKDAY_SHORT, validateQuietWindow } from "../lib/quietHours";
+import { MAX_PER_WINDOW, MERGE_MS } from "../lib/rateLimit";
+import { defaultReminders, formatDuration, newCustomReminder, validateReminder } from "../lib/reminders";
+import { defaultSettings } from "../lib/settings";
+import { MINUTE_MS, newId } from "../lib/time";
+import type { QuietWindow, Reminder } from "../lib/types";
+import { Button, Icon, IconTile, Problems, ScreenBody, ScreenHeader, inputClass } from "./ui";
 import { useStored } from "./useStored";
 
-// F1: create (BR-01), set cycle / duration / note (BR-02), turn on or off and edit at any time (BR-03).
+// Design 1b "Breaks": F1 reminders: create (BR-01), cycle / duration / note (BR-02), on-off and edit (BR-03),
+// plus quiet hours (BR-06, RU-06), moved here from Settings to match the design.
 export function RemindersTab() {
   const [reminders, saveReminders] = useStored("reminders", defaultReminders());
+  const [settings] = useStored("settings", defaultSettings("en"));
   const [editing, setEditing] = useState<Reminder | null>(null);
 
   const save = async (r: Reminder) => {
@@ -16,33 +21,68 @@ export function RemindersTab() {
     setEditing(null);
   };
 
-  if (editing) return <ReminderForm initial={editing} onSave={save} onCancel={() => setEditing(null)} />;
+  const subtitle = (r: Reminder) => {
+    const timing = `every ${r.cycleMin} min · ${formatDuration(r.durationSec)}`;
+    if (r.kind === "custom") return `Custom · ${timing}`;
+    const base = `Every ${r.cycleMin} min · ${formatDuration(r.durationSec)}`;
+    return r.kind === "water" ? `${base} · ${settings.water.perDrinkMl} ml` : base;
+  };
+
+  const isNew = editing !== null && !reminders.some((x) => x.id === editing.id);
 
   return (
-    <div className="flex flex-col gap-3">
-      <ul className="flex flex-col gap-2">
-        {reminders.map((r) => (
-          <li key={r.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-300 p-2">
-            <div>
-              <p className="text-sm font-semibold text-slate-900">{r.name}</p>
-              <p className="text-xs text-slate-600">
-                {KIND_LABEL[r.kind]} · every {r.cycleMin} min · {formatDuration(r.durationSec)} break
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <label className="flex items-center gap-1 text-sm text-slate-800">
-                <input type="checkbox" checked={r.enabled} onChange={() => void save({ ...r, enabled: !r.enabled })} />
-                {r.enabled ? "On" : "Off"}
-              </label>
-              <Button variant="secondary" onClick={() => setEditing(r)} aria-label={`Edit ${r.name}`}>
-                Edit
-              </Button>
-            </div>
-          </li>
-        ))}
-      </ul>
-      <Button onClick={() => setEditing(newCustomReminder(newId(), "", 30, 60, ""))}>Add a custom reminder</Button>
-    </div>
+    <>
+      <ScreenHeader
+        title="Breaks"
+        side={
+          <Button className="h-9 px-3.5 text-[13px]" onClick={() => setEditing(newCustomReminder(newId(), "", 30, 60, ""))}>
+            <Icon name="add" className="text-[18px]" />
+            Custom
+          </Button>
+        }
+      />
+      <ScreenBody>
+        <p className="flex items-center gap-2 rounded-tile bg-tint px-3 py-2 text-xs text-ink-2">
+          <Icon name="tune" className="text-[18px] text-deep" />
+          Max {MAX_PER_WINDOW} breaks an hour. Breaks due within {MERGE_MS / MINUTE_MS} min merge.
+        </p>
+
+        <ul className="flex flex-col gap-2.5">
+          {reminders.map((r) =>
+            editing?.id === r.id ? (
+              <li key={r.id}>
+                <ReminderForm initial={editing} onSave={save} onCancel={() => setEditing(null)} />
+              </li>
+            ) : (
+              <li key={r.id} className="flex items-center gap-3 rounded-card bg-surface p-3 shadow-line">
+                <button type="button" onClick={() => setEditing(r)} aria-label={`Edit ${r.name}`} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                  <IconTile kind={r.kind} />
+                  <span className="min-w-0">
+                    <span className="block truncate text-[15px] font-extrabold">{r.name}</span>
+                    <span className="block text-xs text-muted">{subtitle(r)}</span>
+                  </span>
+                </button>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  className="switch"
+                  aria-label={`${r.name} reminder`}
+                  checked={r.enabled}
+                  onChange={() => void save({ ...r, enabled: !r.enabled })}
+                />
+              </li>
+            ),
+          )}
+          {isNew && editing && (
+            <li>
+              <ReminderForm initial={editing} onSave={save} onCancel={() => setEditing(null)} />
+            </li>
+          )}
+        </ul>
+
+        <QuietHoursSettings />
+      </ScreenBody>
+    </>
   );
 }
 
@@ -60,36 +100,170 @@ function ReminderForm({ initial, onSave, onCancel }: { initial: Reminder; onSave
     if (p.length === 0) onSave(next);
   };
 
+  const tile = "flex flex-col rounded-tile bg-field px-2.5 py-2";
+  const tileLabel = "text-[11px] font-bold text-muted";
+  const tileInput = "w-full min-w-0 bg-transparent font-display text-lg font-semibold text-ink";
+
   return (
-    <Section title={isNew ? "New custom reminder" : `Edit: ${initial.name}`}>
-      {r.kind === "custom" && (
-        <Field id="r-name" label="Name">
-          <input id="r-name" className={inputClass} value={r.name} onChange={(e) => setR({ ...r, name: e.target.value })} />
-        </Field>
-      )}
-      <Field id="r-cycle" label="Cycle (how often), minutes">
-        <input id="r-cycle" type="number" min={1} className={inputClass} value={r.cycleMin} onChange={(e) => setR({ ...r, cycleMin: Number(e.target.value) })} />
-      </Field>
-      <Field id="r-dur" label="Break duration (how long)">
-        <div className="flex gap-2">
-          <input id="r-dur" type="number" min={1} className={inputClass} value={durValue} onChange={(e) => setDurValue(Number(e.target.value))} />
-          <select aria-label="Duration unit" className={inputClass} value={durUnit} onChange={(e) => setDurUnit(e.target.value as "sec" | "min")}>
-            <option value="sec">seconds</option>
-            <option value="min">minutes</option>
-          </select>
+    <section aria-label={isNew ? "New custom reminder" : `Edit ${initial.name}`} className="flex flex-col gap-3 rounded-card bg-surface p-3 shadow-[0_0_0_2px_var(--color-sky)]">
+      <div className="flex items-center gap-3">
+        <IconTile kind={r.kind} />
+        <div className="min-w-0 flex-1">
+          {r.kind === "custom" ? (
+            <input
+              aria-label="Name"
+              placeholder="Name, e.g. Stretch wrists"
+              className="w-full rounded-tile bg-field px-2 py-1 text-[15px] font-extrabold text-ink"
+              value={r.name}
+              onChange={(e) => setR({ ...r, name: e.target.value })}
+            />
+          ) : (
+            <p className="text-[15px] font-extrabold">{r.name}</p>
+          )}
+          <p className="text-xs text-muted">{isNew ? "New custom break" : "Editing"}</p>
         </div>
-      </Field>
-      <Field id="r-snooze" label="Snooze time, minutes" hint="Must be shorter than the cycle. Default 5 minutes.">
-        <input id="r-snooze" type="number" min={1} className={inputClass} value={r.snoozeMin} onChange={(e) => setR({ ...r, snoozeMin: Number(e.target.value) })} />
-      </Field>
-      <Field id="r-note" label="Note (optional)" hint="Shown on the reminder. Never sent to the AI.">
-        <input id="r-note" className={inputClass} value={r.note} onChange={(e) => setR({ ...r, note: e.target.value })} />
-      </Field>
+        <input type="checkbox" role="switch" className="switch" aria-label={`${r.name || "New"} reminder`} checked={r.enabled} onChange={() => setR({ ...r, enabled: !r.enabled })} />
+      </div>
+
+      <div className="grid grid-cols-3 gap-1.5">
+        <label className={tile}>
+          <span className={tileLabel}>Every</span>
+          <span className="flex items-baseline gap-1">
+            <input type="number" min={1} className={tileInput} value={r.cycleMin} onChange={(e) => setR({ ...r, cycleMin: Number(e.target.value) })} />
+            <span className="text-[13px] font-semibold">min</span>
+          </span>
+        </label>
+        <div className={tile}>
+          <label htmlFor="r-dur" className={tileLabel}>Break</label>
+          <span className="flex items-baseline gap-1">
+            <input id="r-dur" type="number" min={1} className={tileInput} value={durValue} onChange={(e) => setDurValue(Number(e.target.value))} />
+            <select aria-label="Break unit" className="bg-transparent text-[13px] font-semibold text-ink" value={durUnit} onChange={(e) => setDurUnit(e.target.value as "sec" | "min")}>
+              <option value="sec">sec</option>
+              <option value="min">min</option>
+            </select>
+          </span>
+        </div>
+        <label className={tile}>
+          <span className={tileLabel}>Snooze</span>
+          <span className="flex items-baseline gap-1">
+            <input type="number" min={1} className={tileInput} value={r.snoozeMin} onChange={(e) => setR({ ...r, snoozeMin: Number(e.target.value) })} />
+            <span className="text-[13px] font-semibold">min</span>
+          </span>
+        </label>
+      </div>
+
+      <label className="flex h-10 items-center gap-2 rounded-tile bg-field px-3 text-[13px] text-ink-2">
+        <Icon name="edit_note" className="text-[18px] text-subtle" />
+        <span className="sr-only">Note (optional)</span>
+        <input className="min-w-0 flex-1 bg-transparent text-ink-2" placeholder="Note (optional)" value={r.note} onChange={(e) => setR({ ...r, note: e.target.value })} />
+      </label>
+      <p className="-mt-1.5 text-[11px] text-muted">Snooze must be shorter than the cycle. Your note is never sent to the AI.</p>
+
       <Problems items={problems} />
       <div className="flex gap-2">
-        <Button onClick={submit}>Save</Button>
-        <Button variant="secondary" onClick={onCancel}>Cancel</Button>
+        <Button className="h-9" onClick={submit}>Save</Button>
+        <Button className="h-9" variant="secondary" onClick={onCancel}>Cancel</Button>
       </div>
-    </Section>
+    </section>
+  );
+}
+
+// F1: quiet hours (BR-06, RU-06). Several windows, every day or chosen weekdays (Q11a). No default (Q11).
+function QuietHoursSettings() {
+  const [settings, saveSettings] = useStored("settings", defaultSettings("en"));
+  const [draft, setDraft] = useState<QuietWindow>({ id: "", start: "22:00", end: "07:00", days: "every" });
+  const [problems, setProblems] = useState<string[]>([]);
+  const [adding, setAdding] = useState(false);
+  const windows = settings.quietWindows;
+
+  const add = async () => {
+    const p = validateQuietWindow(draft);
+    setProblems(p);
+    if (p.length) return;
+    await saveSettings({ ...settings, quietWindows: [...windows, { ...draft, id: newId() }] });
+    setAdding(false);
+  };
+  const remove = (id: string) => saveSettings({ ...settings, quietWindows: windows.filter((w) => w.id !== id) });
+  const toggleDay = (d: number) => {
+    const days = draft.days === "every" ? [] : draft.days;
+    setDraft({ ...draft, days: days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort() });
+  };
+  const dayText = (w: QuietWindow) => (w.days === "every" ? "Every day" : w.days.map((d) => WEEKDAY_SHORT[d]).join(", "));
+
+  return (
+    <section aria-labelledby="qh-title" className="mt-2 flex flex-col gap-2.5">
+      <div className="flex items-baseline justify-between">
+        <h2 id="qh-title" className="font-display text-[17px] font-semibold">Quiet hours</h2>
+        <button type="button" onClick={() => setAdding(!adding)} aria-expanded={adding} className="text-[13px] font-bold text-deep hover:underline">
+          Add window
+        </button>
+      </div>
+      <p className="-mt-1.5 text-xs text-muted">No reminders, notes or quotes during these times.</p>
+
+      <ul className="flex flex-col rounded-card bg-surface shadow-line">
+        {windows.length === 0 && <li className="px-3.5 py-3 text-sm text-muted">No quiet hours set.</li>}
+        {windows.map((w, i) => (
+          <li key={w.id} className={`flex items-center gap-3 px-3.5 py-3 ${i < windows.length - 1 ? "border-b border-divider" : ""}`}>
+            <Icon name="schedule" className="text-[20px] text-subtle" />
+            <span className="flex-1 text-sm font-extrabold">
+              {w.start} – {w.end}
+            </span>
+            <span className="text-xs text-muted">{dayText(w)}</span>
+            <button
+              type="button"
+              onClick={() => void remove(w.id)}
+              aria-label={`Remove quiet hours ${w.start} to ${w.end}, ${dayText(w)}`}
+              className="grid h-7 w-7 place-items-center rounded-tile text-subtle hover:bg-field"
+            >
+              <Icon name="close" className="text-[18px]" />
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {adding && (
+        <div className="flex flex-col gap-2.5 rounded-card bg-surface p-3 shadow-line">
+          <div className="flex gap-2">
+            <label className="flex flex-1 flex-col gap-1 text-xs font-bold text-muted">
+              From
+              <input type="time" className={inputClass} value={draft.start} onChange={(e) => setDraft({ ...draft, start: e.target.value })} />
+            </label>
+            <label className="flex flex-1 flex-col gap-1 text-xs font-bold text-muted">
+              To
+              <input type="time" className={inputClass} value={draft.end} onChange={(e) => setDraft({ ...draft, end: e.target.value })} />
+            </label>
+          </div>
+          <fieldset className="flex flex-col gap-1.5 text-sm">
+            <legend className="mb-1 text-xs font-bold text-muted">Repeat</legend>
+            <div className="flex gap-4">
+              <label className="flex items-center gap-1.5 font-semibold">
+                <input type="radio" name="qh-repeat" className="accent-ocean" checked={draft.days === "every"} onChange={() => setDraft({ ...draft, days: "every" })} /> Every day
+              </label>
+              <label className="flex items-center gap-1.5 font-semibold">
+                <input type="radio" name="qh-repeat" className="accent-ocean" checked={draft.days !== "every"} onChange={() => setDraft({ ...draft, days: [] })} /> Chosen days
+              </label>
+            </div>
+            {draft.days !== "every" && (
+              <div className="flex flex-wrap gap-1.5">
+                {WEEKDAY_SHORT.map((label, d) => {
+                  const on = (draft.days as number[]).includes(d);
+                  return (
+                    <label key={label} className={`cursor-pointer rounded-pill px-2.5 py-1 text-xs font-extrabold ${on ? "bg-deep text-white" : "bg-tint text-deep"}`}>
+                      <input type="checkbox" className="sr-only" checked={on} onChange={() => toggleDay(d)} />
+                      {label}
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+          </fieldset>
+          <Problems items={problems} />
+          <div className="flex gap-2">
+            <Button className="h-9" onClick={() => void add()}>Add quiet hours</Button>
+            <Button className="h-9" variant="secondary" onClick={() => setAdding(false)}>Cancel</Button>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }

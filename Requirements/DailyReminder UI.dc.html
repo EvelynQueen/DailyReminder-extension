@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html>
+<head><script src="./_runtime/open-from-disk.js" data-key="9d5a9435-2cb9-4272-80bc-a1d6256343a9"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&amp;family=Bricolage+Grotesque:wght@600;800&amp;family=Baloo+2:wght@500;700;800&amp;family=Nunito+Sans:wght@400;600;700;800&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&amp;display=block">
+<style>@keyframes dripBob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}body{margin:0;background:#E4EFF4;font-family:'Nunito Sans',system-ui,sans-serif;color:#0B2F42}a{color:#0F5E85;text-decoration:none}a:hover{color:#0A4766;text-decoration:underline}button{font-family:inherit}.dv-turn{padding:40px 44px 32px;border-bottom:1px solid rgba(11,47,66,.08);scroll-margin-top:16px}.dv-thd{display:flex;align-items:baseline;gap:10px;margin:0 0 12px}.dv-tid{font:600 10px ui-monospace,Menlo,monospace;padding:3px 7px;background:#0B2F42;color:#fff;border-radius:4px;text-decoration:none}.dv-tname{font:600 14px/1.2 'Nunito Sans',sans-serif;color:#0B2F42}.dv-opts{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start}.dv-opt{flex:none;display:flex;flex-direction:column;gap:9px;scroll-margin-top:16px}.dv-oid{font:600 10.5px ui-monospace,Menlo,monospace;padding:3px 7px;background:rgba(11,47,66,.08);color:#0B2F42;border-radius:5px;text-decoration:none}.dv-olabel{display:flex;align-items:baseline;gap:8px;font:600 12px/1.3 'Nunito Sans',sans-serif;color:#24506A}.dv-card{max-width:100%;background:#F6FBFD;border-radius:24px;box-shadow:0 1px 2px rgba(11,47,66,.06),0 12px 32px rgba(11,47,66,.10);overflow:hidden}.dv-opt:target .dv-oid{background:#0F5E85;color:#fff}.dv-next{margin:26px 0 0;font:13px/1.5 'Nunito Sans',sans-serif;color:#4A6B7C}</style>
+</helmet>
+<section class="dv-turn" id="t2">
+<div class="dv-thd"><a class="dv-tid" href="#t2">2</a><span class="dv-tname">Three directions in soft aqua-teal, with a mascot and a filling glass</span></div>
+<p style="margin:0 0 28px;max-width:760px;font-size:14px;line-height:1.55;color:#24506A;text-wrap:pretty">Each direction shows the same three moments: Today, the break countdown, and the AI note after Done. The mascot "Drip" is built from simple shapes as a stand-in; a real illustration can replace it once a direction is picked. Tap <b>+250 ml</b> to fill the glass.</p>
+<div class="dv-opts">
+
+<div class="dv-opt" id="2a"><div class="dv-olabel"><a class="dv-oid" href="#2a">2a</a>Lagoon · soft, airy, rounded</div>
+<div style="display:flex;gap:20px;flex-wrap:wrap">
+<div class="dv-card" style="width:380px;height:600px">
+<div style="height:100%;display:flex;flex-direction:column;background:#F4FBFA;color:#0C3B3E">
+<div style="display:flex;align-items:center;gap:10px;padding:16px 18px 6px">
+<div style="flex:1"><div style="font-size:13px;color:#4C6E70">Good afternoon,</div><div style="font:600 26px/1.1 Fredoka,sans-serif">Evelyn</div></div>
+<button style="width:38px;height:38px;border:0;border-radius:13px;background:#E3F6F4;color:#137A74;display:grid;place-items:center;cursor:pointer"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">settings</span></button>
+</div>
+<div style="flex:1;overflow:auto;padding:8px 18px 14px;display:flex;flex-direction:column;gap:12px">
+<div style="position:relative;background:#fff;border-radius:28px;padding:18px 16px;display:flex;gap:18px;align-items:flex-end;box-shadow:0 1px 0 #DCEFEC">
+<div style="position:relative;width:100px;height:168px;flex:none">
+<div style="position:absolute;inset:0;border:4px solid #BFE9E5;border-radius:8px 8px 30px 30px;background:#F2FBFA;overflow:hidden">
+<div style="position:absolute;left:0;right:0;bottom:0;height:{{ fillH }};background:linear-gradient(180deg,#9BE5DE,#3BBFB6);border-radius:50% 50% 0 0 / 10px 10px 0 0;transition:height .7s cubic-bezier(.3,1.3,.5,1)"></div>
+<div style="position:absolute;right:0;bottom:25%;width:12px;height:3px;border-radius:2px;background:rgba(12,59,62,.2)"></div>
+<div style="position:absolute;right:0;bottom:33%;width:12px;height:3px;border-radius:2px;background:rgba(12,59,62,.2)"></div>
+<div style="position:absolute;right:0;bottom:50%;width:18px;height:3px;border-radius:2px;background:rgba(12,59,62,.2)"></div>
+</div>
+<div style="position:absolute;left:50%;bottom:{{ dripBottom }};transform:translateX(-50%);transition:bottom .7s cubic-bezier(.3,1.3,.5,1)">{{ dripA }}</div>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:6px;min-width:0">
+<div style="font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#137A74">Water today</div>
+<div style="font:600 38px/1 Fredoka,sans-serif">{{ waterLabel }}<span style="font-size:15px"> ml</span></div>
+<div style="font-size:13px;color:#4C6E70">of 2,000 ml · {{ pct }}%</div>
+<div style="display:flex;gap:4px;flex-wrap:wrap;margin:4px 0 6px"><sc-for list="{{ msA }}" as="m" hint-placeholder-count="4"><span style="padding:3px 8px;border-radius:99px;font-size:11px;font-weight:800;background:{{ m.bg }};color:{{ m.fg }};transition:background .3s">{{ m.label }}</span></sc-for></div>
+<button onClick="{{ addWater }}" style="height:44px;border:0;border-radius:99px;background:#6FD3CB;color:#0C3B3E;font-size:15px;font-weight:800;cursor:pointer" style-active="transform:scale(.96)">+ 250 ml</button>
+</div>
+<sc-if value="{{ cheer }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;top:-12px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:6px 12px;border-radius:99px;background:#0C3B3E;color:#fff;font-size:13px;font-weight:800">{{ cheer }}</div></sc-if>
+</div>
+<div style="display:flex;gap:10px;align-items:flex-start;padding:11px 13px;background:#FFF4E6;border-radius:16px;font-size:13px;line-height:1.4;color:#5A3414"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;color:#C2562F;font-variation-settings:'FILL' 1">format_quote</span>Small steps every day add up to big changes.</div>
+<div style="font:600 17px Fredoka,sans-serif">Up next</div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+<div style="background:#fff;border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 0 #DCEFEC"><div style="width:34px;height:34px;border-radius:11px;background:#E3F6F4;color:#137A74;display:grid;place-items:center"><span style="font-family:'Material Symbols Rounded';font-size:19px;line-height:1;font-variation-settings:'FILL' 1">visibility</span></div><div style="font-size:13px;font-weight:800">Look away</div><div style="font:600 18px/1 Fredoka,sans-serif;color:#137A74">6 min</div></div>
+<div style="background:#fff;border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 0 #DCEFEC"><div style="width:34px;height:34px;border-radius:11px;background:#FFF1D6;color:#8A5A00;display:grid;place-items:center"><span style="font-family:'Material Symbols Rounded';font-size:19px;line-height:1;font-variation-settings:'FILL' 1">accessibility_new</span></div><div style="font-size:13px;font-weight:800">Stand up</div><div style="font:600 18px/1 Fredoka,sans-serif;color:#137A74">18 min</div></div>
+<div style="background:#fff;border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 0 #DCEFEC"><div style="width:34px;height:34px;border-radius:11px;background:#E3F6F4;color:#2BAFA8;display:grid;place-items:center"><span style="font-family:'Material Symbols Rounded';font-size:19px;line-height:1;font-variation-settings:'FILL' 1">water_drop</span></div><div style="font-size:13px;font-weight:800">Water</div><div style="font:600 18px/1 Fredoka,sans-serif;color:#137A74">31 min</div></div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);padding:8px 10px 10px;border-top:1px solid #DCEFEC;background:#fff">
+<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:800;color:#137A74"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;padding:4px 16px;border-radius:99px;background:#E3F6F4;font-variation-settings:'FILL' 1">sunny</span>Today</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#557A7C"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;padding:4px 16px">notifications_active</span>Breaks</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#557A7C"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;padding:4px 16px">checklist</span>Tasks</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#557A7C"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;padding:4px 16px">insights</span>Summary</div>
+</div>
+</div>
+</div>
+<div class="dv-card" style="width:380px;height:600px">
+<div style="height:100%;display:flex;flex-direction:column;align-items:center;gap:16px;padding:20px 22px 22px;box-sizing:border-box;background:linear-gradient(180deg,#DDF3F0,#F4FBFA 55%);color:#0C3B3E">
+<div style="align-self:stretch;display:flex;align-items:center;justify-content:space-between"><span style="padding:6px 12px;border-radius:99px;background:#fff;font-size:12px;font-weight:800;color:#137A74">Stand-up break</span><span style="font-family:'Material Symbols Rounded';font-size:22px;line-height:1;color:#4C6E70">close</span></div>
+<div style="width:232px;height:232px;border-radius:50%;background:{{ ringA }};display:grid;place-items:center;margin-top:8px">
+<div style="width:200px;height:200px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px">{{ dripAbreak }}<div style="font:600 40px/1 Fredoka,sans-serif">{{ clock }}</div></div>
+</div>
+<div style="font:500 18px/1.4 Fredoka,sans-serif;text-align:center;max-width:270px;text-wrap:pretty">Stand up, reach high, then roll your shoulders back.</div>
+<div style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#1D6F52"><span style="font-family:'Material Symbols Rounded';font-size:16px;line-height:1;font-variation-settings:'FILL' 1">check_circle</span>Counted as done. Close anytime.</div>
+<div style="flex:1"></div>
+<button style="align-self:stretch;height:48px;border:2px solid #BFE9E5;border-radius:99px;background:#fff;color:#137A74;font-size:15px;font-weight:800;cursor:pointer">End break</button>
+</div>
+</div>
+<div class="dv-card" style="width:380px;height:600px">
+<div style="height:100%;display:flex;flex-direction:column;gap:18px;padding:20px 22px 22px;box-sizing:border-box;background:#F4FBFA;color:#0C3B3E">
+<div style="display:flex;align-items:center;gap:8px"><span style="padding:5px 10px;border-radius:99px;background:#0C3B3E;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;gap:4px"><span style="font-family:'Material Symbols Rounded';font-size:14px;line-height:1;font-variation-settings:'FILL' 1">auto_awesome</span>AI note</span><span style="font-size:12px;color:#4C6E70">{{ langLabel }}</span></div>
+<div style="flex:1"></div>
+<div style="position:relative;background:#fff;border-radius:26px;padding:22px;box-shadow:0 8px 24px rgba(12,59,62,.08)"><div style="font:500 22px/1.35 Fredoka,sans-serif;text-wrap:pretty">{{ noteText }}</div><div style="position:absolute;bottom:-9px;left:52px;width:20px;height:20px;background:#fff;transform:rotate(45deg);border-radius:3px"></div></div>
+<div style="display:flex;align-items:flex-end;gap:16px;padding-left:24px">{{ dripAnote }}<div style="display:flex;flex-direction:column;gap:6px;padding-bottom:12px"><div style="display:flex;gap:5px"><span style="width:14px;height:14px;border-radius:50%;background:#3BBFB6"></span><span style="width:14px;height:14px;border-radius:50%;background:#3BBFB6"></span><span style="width:14px;height:14px;border-radius:50%;background:#3BBFB6"></span><span style="width:14px;height:14px;border-radius:50%;background:#DDF3F0"></span><span style="width:14px;height:14px;border-radius:50%;background:#DDF3F0"></span></div><div style="font-size:13px;font-weight:800;color:#137A74">{{ noteProgress }}</div></div></div>
+<div style="flex:1"></div>
+<button style="height:50px;border:0;border-radius:99px;background:#6FD3CB;color:#0C3B3E;font-size:15px;font-weight:800;cursor:pointer">Back to work</button>
+</div>
+</div>
+</div></div>
+
+<div class="dv-opt" id="2b"><div class="dv-olabel"><a class="dv-oid" href="#2b">2b</a>Pop · bold stickers, outlines, big numbers</div>
+<div style="display:flex;gap:20px;flex-wrap:wrap">
+<div class="dv-card" style="width:380px;height:600px">
+<div style="height:100%;display:flex;flex-direction:column;background:#E3F6F4;color:#0C3B3E">
+<div style="display:flex;align-items:center;gap:10px;padding:16px 18px 6px">
+<div style="flex:1"><div style="font-size:13px;font-weight:700">Good afternoon</div><div style="font:800 30px/1.05 'Bricolage Grotesque',sans-serif">Hey Evelyn!</div></div>
+<button style="width:40px;height:40px;border:2px solid #0C3B3E;border-radius:12px;background:#FFD36E;color:#0C3B3E;display:grid;place-items:center;cursor:pointer;box-shadow:2px 2px 0 #0C3B3E"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">settings</span></button>
+</div>
+<div style="flex:1;overflow:auto;scrollbar-width:none;padding:8px 18px 12px;display:flex;flex-direction:column;gap:11px">
+<div style="position:relative;background:#9BE5DE;border:2px solid #0C3B3E;border-radius:22px;box-shadow:4px 4px 0 #0C3B3E;padding:16px;display:flex;gap:16px;align-items:flex-end">
+<div style="position:relative;width:86px;height:176px;flex:none">
+<div style="position:absolute;top:0;left:50%;transform:translateX(-50%);width:34px;height:24px;border:3px solid #0C3B3E;border-bottom:0;border-radius:8px 8px 0 0;background:#FFD36E;box-sizing:border-box"></div>
+<div style="position:absolute;top:20px;left:0;right:0;bottom:0;border:3px solid #0C3B3E;border-radius:26px;background:#fff;overflow:hidden">
+<div style="position:absolute;left:0;right:0;bottom:0;height:{{ fillH }};background:#3BBFB6;border-top:3px solid #0C3B3E;transition:height .5s cubic-bezier(.3,1.5,.5,1)"></div>
+</div>
+<div style="position:absolute;left:50%;bottom:{{ dripBottomB }};transform:translateX(-50%);transition:bottom .5s cubic-bezier(.3,1.5,.5,1)">{{ dripB }}</div>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:6px;min-width:0">
+<div style="font-size:12px;font-weight:800;letter-spacing:.08em">WATER</div>
+<div style="font:800 52px/0.95 'Bricolage Grotesque',sans-serif">{{ waterLabel }}</div>
+<div style="font-size:14px;font-weight:800">/ 2,000 ml</div>
+<div style="display:flex;gap:4px;flex-wrap:wrap;margin:4px 0 6px"><sc-for list="{{ msB }}" as="m" hint-placeholder-count="4"><span style="padding:2px 7px;border-radius:8px;font-size:11px;font-weight:800;background:{{ m.bg }};color:{{ m.fg }};border:{{ m.bd }}">{{ m.label }}</span></sc-for></div>
+<button onClick="{{ addWater }}" style="height:44px;border:2px solid #0C3B3E;border-radius:14px;background:#FFD36E;color:#0C3B3E;font:800 16px 'Bricolage Grotesque',sans-serif;cursor:pointer;box-shadow:3px 3px 0 #0C3B3E" style-active="transform:translate(3px,3px);box-shadow:0 0 0 #0C3B3E">+ 250 ml</button>
+</div>
+<sc-if value="{{ cheer }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;top:-14px;right:12px;transform:rotate(3deg);white-space:nowrap;padding:5px 10px;border:2px solid #0C3B3E;border-radius:10px;background:#fff;font-size:13px;font-weight:800">{{ cheer }}</div></sc-if>
+</div>
+<div style="background:#FFD36E;border:2px solid #0C3B3E;border-radius:14px;padding:11px 14px;transform:rotate(-1.2deg);font-size:14px;font-weight:700;line-height:1.35">"Small steps every day add up to big changes."</div>
+<div style="font:800 20px 'Bricolage Grotesque',sans-serif;margin-top:2px">Next up</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:12px;background:#fff;border:2px solid #0C3B3E;border-radius:16px;padding:8px 10px"><div style="width:34px;height:34px;border-radius:50%;border:2px solid #0C3B3E;background:#9BE5DE;display:grid;place-items:center"><span style="font-family:'Material Symbols Rounded';font-size:18px;line-height:1;font-variation-settings:'FILL' 1">visibility</span></div><span style="flex:1;font-weight:800;font-size:15px">Look away</span><span style="padding:3px 9px;border-radius:99px;background:#0C3B3E;color:#fff;font-size:13px;font-weight:800">6 min</span></div>
+<div style="display:flex;align-items:center;gap:12px;background:#fff;border:2px solid #0C3B3E;border-radius:16px;padding:8px 10px"><div style="width:34px;height:34px;border-radius:50%;border:2px solid #0C3B3E;background:#FFC2B0;display:grid;place-items:center"><span style="font-family:'Material Symbols Rounded';font-size:18px;line-height:1;font-variation-settings:'FILL' 1">accessibility_new</span></div><span style="flex:1;font-weight:800;font-size:15px">Stand up</span><span style="padding:3px 9px;border-radius:99px;background:#0C3B3E;color:#fff;font-size:13px;font-weight:800">18 min</span></div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);padding:8px 10px 10px;border-top:2px solid #0C3B3E;background:#fff">
+<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:800"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;padding:3px 14px;border:2px solid #0C3B3E;border-radius:99px;background:#FFD36E;font-variation-settings:'FILL' 1">sunny</span>Today</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#3F6062"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;padding:5px 16px">notifications_active</span>Breaks</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#3F6062"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;padding:5px 16px">checklist</span>Tasks</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#3F6062"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;padding:5px 16px">insights</span>Summary</div>
+</div>
+</div>
+</div>
+<div class="dv-card" style="width:380px;height:600px">
+<div style="height:100%;display:flex;flex-direction:column;align-items:center;gap:14px;padding:20px;box-sizing:border-box;background:#3BBFB6;color:#0C3B3E">
+<div style="align-self:stretch;display:flex;align-items:center;justify-content:space-between"><span style="padding:5px 11px;border:2px solid #0C3B3E;border-radius:10px;background:#fff;font-size:12px;font-weight:800;letter-spacing:.06em;transform:rotate(-2deg)">STAND-UP BREAK</span><span style="width:34px;height:34px;border:2px solid #0C3B3E;border-radius:10px;background:#fff;display:grid;place-items:center"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">close</span></span></div>
+<div style="margin-top:10px">{{ dripBbreak }}</div>
+<div style="font:800 96px/0.9 'Bricolage Grotesque',sans-serif;letter-spacing:-2px">{{ clock }}</div>
+<div style="align-self:stretch;height:22px;border:2px solid #0C3B3E;border-radius:99px;background:#fff;overflow:hidden"><div style="height:100%;width:{{ barW }};background:#FFD36E;border-right:2px solid #0C3B3E;box-sizing:border-box;transition:width 1s linear"></div></div>
+<div style="font-size:13px;font-weight:800">2 min break · already counted as done</div>
+<div style="flex:1"></div>
+<div style="align-self:stretch;background:#fff;border:2px solid #0C3B3E;border-radius:16px;padding:12px 14px;font-size:15px;font-weight:700;line-height:1.4">Reach up high, then roll your shoulders back.</div>
+<button style="align-self:stretch;height:50px;border:2px solid #0C3B3E;border-radius:16px;background:#FFD36E;color:#0C3B3E;font:800 17px 'Bricolage Grotesque',sans-serif;cursor:pointer;box-shadow:4px 4px 0 #0C3B3E">End break</button>
+</div>
+</div>
+<div class="dv-card" style="width:380px;height:600px">
+<div style="height:100%;display:flex;flex-direction:column;gap:16px;padding:20px;box-sizing:border-box;background:#E3F6F4;color:#0C3B3E">
+<div style="display:flex;align-items:center;gap:8px"><span style="padding:4px 10px;border:2px solid #0C3B3E;border-radius:10px;background:#9BE5DE;font-size:12px;font-weight:800;display:flex;align-items:center;gap:4px"><span style="font-family:'Material Symbols Rounded';font-size:15px;line-height:1;font-variation-settings:'FILL' 1">auto_awesome</span>AI NOTE</span><span style="font-size:12px;font-weight:700">{{ langLabel }}</span></div>
+<div style="flex:1"></div>
+<div style="position:relative;background:#fff;border:2px solid #0C3B3E;border-radius:22px;box-shadow:4px 4px 0 #0C3B3E;padding:20px"><div style="font:700 24px/1.25 'Bricolage Grotesque',sans-serif;text-wrap:pretty">{{ noteText }}</div><div style="position:absolute;bottom:-11px;left:46px;width:18px;height:18px;background:#fff;border-right:2px solid #0C3B3E;border-bottom:2px solid #0C3B3E;transform:rotate(45deg)"></div></div>
+<div style="display:flex;align-items:flex-end;justify-content:space-between;padding:0 8px 0 20px">{{ dripBnote }}<div style="background:#FFD36E;border:2px solid #0C3B3E;border-radius:16px;padding:10px 14px;transform:rotate(3deg);text-align:center;box-shadow:3px 3px 0 #0C3B3E"><div style="font:800 40px/1 'Bricolage Grotesque',sans-serif">3/5</div><div style="font-size:12px;font-weight:800">stand-ups today</div></div></div>
+<div style="flex:1"></div>
+<button style="height:52px;border:2px solid #0C3B3E;border-radius:16px;background:#0C3B3E;color:#fff;font:800 17px 'Bricolage Grotesque',sans-serif;cursor:pointer">Back to work</button>
+</div>
+</div>
+</div></div>
+
+<div class="dv-opt" id="2c"><div class="dv-olabel"><a class="dv-oid" href="#2c">2c</a>Tide · the whole popup is the glass</div>
+<div style="display:flex;gap:20px;flex-wrap:wrap">
+<div class="dv-card" style="width:380px;height:600px">
+<div style="position:relative;height:100%;overflow:hidden;background:linear-gradient(180deg,#F1FAFB 0%,#D3F1EE 100%);color:#0C3B3E">
+<div style="position:absolute;left:-12%;right:-12%;bottom:0;height:{{ seaC }};background:linear-gradient(180deg,#86DBD3 0%,#2AA79F 100%);border-radius:50% 50% 0 0 / 22px 22px 0 0;transition:height .8s cubic-bezier(.3,1.3,.5,1)"></div>
+<div style="position:absolute;left:66%;bottom:{{ dripCBottom }};transition:bottom .8s cubic-bezier(.3,1.3,.5,1)">{{ dripC }}</div>
+<div style="position:relative;height:100%;display:flex;flex-direction:column">
+<div style="display:flex;align-items:center;gap:10px;padding:16px 18px 0"><div style="flex:1;font:700 20px/1.1 'Baloo 2',sans-serif">Good afternoon, Evelyn</div><button style="width:38px;height:38px;border:0;border-radius:50%;background:rgba(255,255,255,.8);color:#0C3B3E;display:grid;place-items:center;cursor:pointer"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">settings</span></button></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:18px">
+<div style="font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#137A74">Water today</div>
+<div style="font:800 64px/1.25 'Baloo 2',sans-serif;padding:6px 0 2px">{{ waterLabel }}</div>
+<div style="font-size:14px;font-weight:700;color:#36585A">of 2,000 ml</div>
+<div style="display:flex;gap:4px;margin-top:6px"><sc-for list="{{ msC }}" as="m" hint-placeholder-count="4"><span style="padding:3px 9px;border-radius:99px;font-size:11px;font-weight:800;background:{{ m.bg }};color:{{ m.fg }};transition:background .3s">{{ m.label }}</span></sc-for></div>
+<button onClick="{{ addWater }}" style="margin-top:10px;height:44px;padding:0 22px;border:0;border-radius:99px;background:#0C3B3E;color:#fff;font:700 16px 'Baloo 2',sans-serif;cursor:pointer;box-shadow:0 6px 16px rgba(12,59,62,.25)" style-active="transform:scale(.95)">+ 250 ml</button>
+<sc-if value="{{ cheer }}" hint-placeholder-val="{{ false }}"><div style="margin-top:8px;padding:5px 12px;border-radius:99px;background:#fff;font-size:13px;font-weight:800">{{ cheer }}</div></sc-if>
+</div>
+<div style="flex:1"></div>
+<div style="margin:0 14px 10px;background:rgba(255,255,255,.86);backdrop-filter:blur(10px);border-radius:22px;padding:12px 14px;display:flex;flex-direction:column;gap:8px">
+<div style="font:700 15px 'Baloo 2',sans-serif">Up next</div>
+<div style="display:flex;align-items:center;gap:10px;font-size:14px"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;color:#137A74;font-variation-settings:'FILL' 1">visibility</span><span style="flex:1;font-weight:700">Look away</span><span style="font-weight:800">6 min</span></div>
+<div style="display:flex;align-items:center;gap:10px;font-size:14px"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;color:#137A74;font-variation-settings:'FILL' 1">accessibility_new</span><span style="flex:1;font-weight:700">Stand up</span><span style="font-weight:800">18 min</span></div>
+<div style="display:flex;align-items:center;gap:10px;font-size:14px"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;color:#137A74;font-variation-settings:'FILL' 1">water_drop</span><span style="flex:1;font-weight:700">Water</span><span style="font-weight:800">31 min</span></div>
+</div>
+<div style="margin:0 14px 14px;display:grid;grid-template-columns:repeat(4,1fr);padding:6px;background:rgba(255,255,255,.86);backdrop-filter:blur(10px);border-radius:99px">
+<div style="height:38px;border-radius:99px;background:#0C3B3E;color:#fff;display:grid;place-items:center"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;font-variation-settings:'FILL' 1">sunny</span></div>
+<div style="height:38px;display:grid;place-items:center;color:#36585A"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">notifications_active</span></div>
+<div style="height:38px;display:grid;place-items:center;color:#36585A"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">checklist</span></div>
+<div style="height:38px;display:grid;place-items:center;color:#36585A"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">insights</span></div>
+</div>
+</div>
+</div>
+</div>
+<div class="dv-card" style="width:380px;height:600px">
+<div style="position:relative;height:100%;overflow:hidden;background:linear-gradient(180deg,#F1FAFB 0%,#D3F1EE 100%);color:#0C3B3E">
+<div style="position:absolute;left:-12%;right:-12%;bottom:0;height:{{ drainC }};background:linear-gradient(180deg,#86DBD3 0%,#2AA79F 100%);border-radius:50% 50% 0 0 / 22px 22px 0 0;transition:height 1s linear"></div>
+<div style="position:absolute;left:50%;transform:translateX(-50%);bottom:{{ drainDrip }};transition:bottom 1s linear">{{ dripCbreak }}</div>
+<div style="position:relative;height:100%;display:flex;flex-direction:column;align-items:center;padding:20px 18px 18px;box-sizing:border-box">
+<div style="align-self:stretch;display:flex;justify-content:space-between;align-items:center"><span style="font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#137A74">Stand-up break</span><span style="font-family:'Material Symbols Rounded';font-size:22px;line-height:1">close</span></div>
+<div style="font:800 84px/1.3 'Baloo 2',sans-serif;margin-top:20px">{{ clock }}</div>
+<div style="font-size:13px;font-weight:700;color:#36585A;margin-top:8px">The tide goes out as your break runs</div>
+<div style="flex:1"></div>
+<div style="align-self:stretch;background:rgba(255,255,255,.86);backdrop-filter:blur(10px);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:8px">
+<div style="font:600 17px/1.35 'Baloo 2',sans-serif">Stand up, reach high, then roll your shoulders back.</div>
+<div style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#1D6F52"><span style="font-family:'Material Symbols Rounded';font-size:16px;line-height:1;font-variation-settings:'FILL' 1">check_circle</span>Counted as done</div>
+</div>
+<button style="align-self:stretch;margin-top:10px;height:48px;border:0;border-radius:99px;background:#fff;color:#0C3B3E;font:700 16px 'Baloo 2',sans-serif;cursor:pointer">End break</button>
+</div>
+</div>
+</div>
+<div class="dv-card" style="width:380px;height:600px">
+<div style="position:relative;height:100%;overflow:hidden;background:linear-gradient(180deg,#F1FAFB 0%,#D3F1EE 100%);color:#0C3B3E">
+<div style="position:absolute;left:-12%;right:-12%;bottom:0;height:36%;background:linear-gradient(180deg,#86DBD3 0%,#2AA79F 100%);border-radius:50% 50% 0 0 / 22px 22px 0 0"></div>
+<div style="position:absolute;left:50%;transform:translateX(-50%);bottom:calc(36% - 22px)">{{ dripCnote }}</div>
+<div style="position:relative;height:100%;display:flex;flex-direction:column;padding:20px 18px 18px;box-sizing:border-box;gap:14px">
+<div style="display:flex;align-items:center;gap:8px"><span style="padding:5px 10px;border-radius:99px;background:#0C3B3E;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;gap:4px"><span style="font-family:'Material Symbols Rounded';font-size:14px;line-height:1;font-variation-settings:'FILL' 1">auto_awesome</span>AI note</span><span style="font-size:12px;color:#36585A">{{ langLabel }}</span></div>
+<div style="background:rgba(255,255,255,.9);backdrop-filter:blur(10px);border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:10px;margin-top:20px">
+<div style="font:600 23px/1.3 'Baloo 2',sans-serif;text-wrap:pretty">{{ noteText }}</div>
+<div style="font-size:13px;font-weight:800;color:#137A74">{{ noteProgress }}</div>
+</div>
+<div style="flex:1"></div>
+<button style="height:48px;border:0;border-radius:99px;background:#fff;color:#0C3B3E;font:700 16px 'Baloo 2',sans-serif;cursor:pointer;box-shadow:0 6px 16px rgba(12,59,62,.15)">Back to work</button>
+</div>
+</div>
+</div>
+</div></div>
+
+</div>
+<p class="dv-next">Try next: "go with <a class="dv-oid" href="#2a">2a</a> and build the full clickable prototype" · "<a class="dv-oid" href="#2c">2c</a> but with the stickers from <a class="dv-oid" href="#2b">2b</a>" · "make Drip bigger on Today in <a class="dv-oid" href="#2a">2a</a>"</p>
+</section>
+<section class="dv-turn" id="t1">
+<div class="dv-thd"><a class="dv-tid" href="#t1">1</a><span class="dv-tname">DailyReminder popup · "Horizon" direction</span></div>
+<p style="margin:0 0 28px;max-width:720px;font-size:14px;line-height:1.55;color:#24506A;text-wrap:pretty">Toolbar popup at 380×600. Palette runs from pale sky <b>#DDF2FA</b> to sky <b>#5BC0E4</b>, ocean <b>#2E9CC8</b> and deep ocean <b>#0F5E85</b>, with ink <b>#0B2F42</b> for text and a soft coral for "over time" moments. Fredoka for headings and numbers, Nunito Sans for body. The water card is a horizon: the sea rises as you drink (try <b>+250 ml</b>). Toggles, mood and note language are clickable.</p>
+<div class="dv-opts">
+
+<div class="dv-opt" id="1g"><div class="dv-olabel"><a class="dv-oid" href="#1g">1g</a>Guided tour · step 1</div>
+<div class="dv-card" style="width:380px;height:600px">
+<div style="height:100%;display:flex;flex-direction:column;background:#F6FBFD">
+<div style="position:relative;height:250px;background:linear-gradient(180deg,#E6F7FD 0%,#B5E4F5 58%,#86D3EF 58%,#2E9CC8 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px">
+<div style="position:absolute;top:16px;left:18px;padding:5px 11px;border-radius:99px;background:#fff;font-size:12px;font-weight:800;color:#0F5E85">Step 1 of 5</div>
+<div style="position:absolute;top:12px;right:14px;font-size:13px;font-weight:700;color:#0F5E85;padding:6px 8px">Skip tour</div>
+<div style="width:84px;height:84px;border-radius:50%;background:linear-gradient(180deg,#fff 0 52%,#5BC0E4 52% 100%);box-shadow:0 0 0 6px rgba(255,255,255,.55),0 10px 24px rgba(11,47,66,.18)"></div>
+</div>
+<div style="flex:1;padding:24px 24px 20px;display:flex;flex-direction:column;gap:14px">
+<div style="font:600 27px/1.15 Fredoka,sans-serif;text-wrap:pretty">Hi! What should we call you?</div>
+<div style="font-size:14px;line-height:1.5;color:#4A6B7C;text-wrap:pretty">We'll greet you each time you open DailyReminder. Optional, and it stays on this device.</div>
+<input placeholder="Your name" style="height:48px;border-radius:14px;border:2px solid #5BC0E4;background:#fff;padding:0 16px;font:600 16px 'Nunito Sans',sans-serif;color:#0B2F42;outline:none">
+<div style="flex:1"></div>
+<div style="display:flex;align-items:center;gap:6px">
+<span style="width:22px;height:8px;border-radius:99px;background:#0F5E85"></span><span style="width:8px;height:8px;border-radius:99px;background:#C9DCE5"></span><span style="width:8px;height:8px;border-radius:99px;background:#C9DCE5"></span><span style="width:8px;height:8px;border-radius:99px;background:#C9DCE5"></span><span style="width:8px;height:8px;border-radius:99px;background:#C9DCE5"></span>
+<div style="flex:1"></div>
+<button style="height:46px;padding:0 26px;border:0;border-radius:99px;background:#5BC0E4;color:#062C40;font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px">Next <span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">arrow_forward</span></button>
+</div>
+</div>
+</div>
+</div></div>
+
+<div class="dv-opt" id="1a"><div class="dv-olabel"><a class="dv-oid" href="#1a">1a</a>Today</div>
+<div class="dv-card" style="width:380px;height:600px">
+<div style="height:100%;display:flex;flex-direction:column;background:#F6FBFD">
+<div style="display:flex;align-items:center;gap:10px;padding:16px 18px 4px">
+<div style="width:26px;height:26px;border-radius:50%;background:linear-gradient(180deg,#BFE9F8 0 52%,#2E9CC8 52% 100%);box-shadow:inset 0 0 0 2px #fff,0 0 0 1px #CDE6F0"></div>
+<div style="font:600 16px Fredoka,sans-serif;flex:1">DailyReminder</div>
+<button style="width:36px;height:36px;border:0;border-radius:12px;background:#EAF5FA;color:#0F5E85;display:grid;place-items:center;cursor:pointer"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">settings</span></button>
+</div>
+<div style="flex:1;overflow:auto;padding:8px 18px 16px;display:flex;flex-direction:column;gap:14px">
+<div><div style="font-size:14px;color:#4A6B7C">Good afternoon,</div><div style="font:600 30px/1.1 Fredoka,sans-serif">Evelyn</div></div>
+<sc-if value="{{ showQuote }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;background:#FFF3E9;border-radius:14px;font-size:13px;line-height:1.4;color:#4A2A18"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;color:#C2562F;font-variation-settings:'FILL' 1">format_quote</span><span>Small steps every day add up to big changes.</span></div>
+</sc-if>
+<div style="position:relative;height:176px;flex:none;border-radius:24px;overflow:hidden;background:linear-gradient(180deg,#E6F7FD 0%,#B5E4F5 100%)">
+<sc-if value="{{ isHorizon }}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;left:-12%;right:-12%;bottom:0;height:{{ seaH }};background:linear-gradient(180deg,#86D3EF 0%,#3FA9D6 100%);border-radius:50% 50% 0 0 / 18px 18px 0 0;transition:height .7s cubic-bezier(.3,1.3,.5,1)"></div>
+</sc-if>
+<div style="position:absolute;inset:0;padding:16px 18px;display:flex;flex-direction:column">
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+<div><div style="font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#0F5E85">Water today</div>
+<div style="display:flex;align-items:baseline;gap:6px;margin-top:2px"><span style="font:600 40px/1 Fredoka,sans-serif">{{ waterLabel }}</span><span style="font-size:14px;font-weight:700;color:#24506A">/ 2,000 ml</span></div></div>
+<button onClick="{{ addWater }}" style="height:40px;padding:0 14px;border:0;border-radius:99px;background:#fff;color:#0B2F42;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(11,47,66,.12);display:flex;align-items:center;gap:4px" style-active="transform:scale(.95)"><span style="font-family:'Material Symbols Rounded';font-size:18px;line-height:1;color:#2E9CC8;font-variation-settings:'FILL' 1">water_drop</span>+250 ml</button>
+</div>
+<div style="flex:1"></div>
+<sc-if value="{{ isBar }}" hint-placeholder-val="{{ false }}">
+<div style="height:12px;border-radius:99px;background:rgba(255,255,255,.75);overflow:hidden;margin-bottom:10px"><div style="height:100%;width:{{ seaW }};border-radius:99px;background:#2E9CC8;transition:width .5s"></div></div>
+</sc-if>
+<div style="display:flex;gap:6px;align-items:center">
+<sc-for list="{{ milestones }}" as="m" hint-placeholder-count="4"><span style="padding:4px 10px;border-radius:99px;font-size:12px;font-weight:800;background:{{ m.bg }};color:{{ m.fg }};transition:background .3s">{{ m.label }}</span></sc-for>
+<span style="margin-left:auto;font:600 15px Fredoka,sans-serif">{{ pct }}%</span>
+</div>
+</div>
+<sc-if value="{{ cheer }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:50%;top:62px;transform:translateX(-50%);white-space:nowrap;padding:6px 12px;border-radius:99px;background:#0B2F42;color:#fff;font-size:13px;font-weight:800">{{ cheer }}</div>
+</sc-if>
+</div>
+<div>
+<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"><span style="font:600 17px Fredoka,sans-serif">Up next</span><a href="#1b" style="font-size:13px;font-weight:700">All breaks</a></div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:12px;padding:10px 12px;background:#fff;border-radius:16px;box-shadow:0 1px 0 #E1EEF4"><div style="width:38px;height:38px;border-radius:12px;background:#DDF2FA;color:#0F5E85;display:grid;place-items:center"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;font-variation-settings:'FILL' 1">visibility</span></div><div style="flex:1"><div style="font-weight:800;font-size:14px">Look away</div><div style="font-size:12px;color:#4A6B7C">20 sec · every 20 min</div></div><div style="font:600 15px Fredoka,sans-serif;color:#0F5E85">6 min</div></div>
+<div style="display:flex;align-items:center;gap:12px;padding:10px 12px;background:#fff;border-radius:16px;box-shadow:0 1px 0 #E1EEF4"><div style="width:38px;height:38px;border-radius:12px;background:#DDF6EC;color:#1D7A57;display:grid;place-items:center"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;font-variation-settings:'FILL' 1">accessibility_new</span></div><div style="flex:1"><div style="font-weight:800;font-size:14px">Stand up</div><div style="font-size:12px;color:#4A6B7C">2 min · every 45 min</div></div><div style="font:600 15px Fredoka,sans-serif;color:#0F5E85">18 min</div></div>
+<div style="display:flex;align-items:center;gap:12px;padding:10px 12px;background:#fff;border-radius:16px;box-shadow:0 1px 0 #E1EEF4"><div style="width:38px;height:38px;border-radius:12px;background:#DDF2FA;color:#2E9CC8;display:grid;place-items:center"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;font-variation-settings:'FILL' 1">water_drop</span></div><div style="flex:1"><div style="font-weight:800;font-size:14px">Water</div><div style="font-size:12px;color:#4A6B7C">250 ml · every 45 min</div></div><div style="font:600 15px Fredoka,sans-serif;color:#0F5E85">31 min</div></div>
+</div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);padding:8px 10px 10px;border-top:1px solid #E1EEF4;background:#fff">
+<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:800;color:#0F5E85"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;padding:4px 16px;border-radius:99px;background:#DDF2FA;font-variation-settings:'FILL' 1">sunny</span>Today</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#557486"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;padding:4px 16px">notifications_active</span>Breaks</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#557486"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;padding:4px 16px">checklist</span>Tasks</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#557486"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;padding:4px 16px">insights</span>Summary</div>
+</div>
+</div>
+</div></div>
+
+<div class="dv-opt" id="1c"><div class="dv-olabel"><a class="dv-oid" href="#1c">1c</a>Break flow: notification → countdown → AI note</div>
+<div style="width:380px;display:flex;flex-direction:column;gap:16px">
+<div style="background:#fff;border-radius:16px;box-shadow:0 10px 28px rgba(11,47,66,.14);padding:14px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;gap:8px;align-items:center"><div style="width:18px;height:18px;border-radius:50%;background:linear-gradient(180deg,#BFE9F8 0 52%,#2E9CC8 52% 100%)"></div><span style="font-size:12px;color:#4A6B7C">DailyReminder · now</span></div>
+<div style="display:flex;gap:12px"><div style="width:42px;height:42px;flex:none;border-radius:14px;background:#DDF6EC;color:#1D7A57;display:grid;place-items:center"><span style="font-family:'Material Symbols Rounded';font-size:22px;line-height:1;font-variation-settings:'FILL' 1">accessibility_new</span></div><div><div style="font-weight:800;font-size:15px">Time to stand up</div><div style="font-size:13px;line-height:1.4;color:#4A6B7C">2-minute break. Stretch your legs and roll your shoulders.</div></div></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button style="height:40px;border:0;border-radius:12px;background:#5BC0E4;color:#062C40;font-size:14px;font-weight:800;cursor:pointer">Start break</button><button style="height:40px;border:0;border-radius:12px;background:#EAF5FA;color:#0F5E85;font-size:14px;font-weight:800;cursor:pointer">Snooze 5 min</button></div>
+</div>
+<div style="background:#fff;border-radius:24px;padding:22px;display:flex;flex-direction:column;align-items:center;gap:14px;box-shadow:0 10px 28px rgba(11,47,66,.10)">
+<div style="font-size:12px;font-weight:800;letter-spacing:.08em;color:#1D7A57;text-transform:uppercase">Stand-up break</div>
+<div style="width:184px;height:184px;border-radius:50%;background:{{ ringBg }};display:grid;place-items:center">
+<div style="width:154px;height:154px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="font:600 46px/1 Fredoka,sans-serif">{{ clock }}</div><div style="font-size:12px;color:#4A6B7C">of 2:00</div></div>
+</div>
+<div style="font-size:14px;line-height:1.45;text-align:center;color:#24506A;max-width:250px">Your note: "Reach up high, then roll your shoulders back."</div>
+<div style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#1D7A57"><span style="font-family:'Material Symbols Rounded';font-size:16px;line-height:1;font-variation-settings:'FILL' 1">check_circle</span>Already counted as done. Done button appears at 0:00.</div>
+</div>
+<div style="background:linear-gradient(180deg,#E6F7FD,#C4EAF8);border-radius:24px;padding:20px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;gap:8px"><span style="font-size:11px;font-weight:800;padding:4px 9px;border-radius:99px;background:#0F5E85;color:#fff;display:flex;align-items:center;gap:4px"><span style="font-family:'Material Symbols Rounded';font-size:14px;line-height:1;font-variation-settings:'FILL' 1">auto_awesome</span>AI note</span><span style="font-size:12px;color:#24506A">{{ langLabel }}</span></div>
+<div style="font:500 20px/1.35 Fredoka,sans-serif;text-wrap:pretty">{{ noteText }}</div>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span style="font-size:13px;font-weight:800;color:#0F5E85">{{ noteProgress }}</span><button style="height:38px;padding:0 16px;border:0;border-radius:99px;background:#fff;color:#0B2F42;font-size:14px;font-weight:800;cursor:pointer">Back to work</button></div>
+</div>
+</div></div>
+
+<div class="dv-opt" id="1b"><div class="dv-olabel"><a class="dv-oid" href="#1b">1b</a>Breaks + quiet hours</div>
+<div class="dv-card" style="width:380px;height:600px">
+<div style="height:100%;display:flex;flex-direction:column;background:#F6FBFD">
+<div style="display:flex;align-items:center;gap:10px;padding:16px 18px 8px">
+<div style="font:600 24px Fredoka,sans-serif;flex:1">Breaks</div>
+<button style="height:36px;padding:0 14px;border:0;border-radius:99px;background:#5BC0E4;color:#062C40;font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:4px"><span style="font-family:'Material Symbols Rounded';font-size:18px;line-height:1">add</span>Custom</button>
+</div>
+<div style="flex:1;overflow:auto;padding:4px 18px 16px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;gap:8px;align-items:center;font-size:12px;color:#24506A;padding:8px 12px;background:#EAF5FA;border-radius:12px"><span style="font-family:'Material Symbols Rounded';font-size:18px;line-height:1;color:#0F5E85">tune</span>Max 3 breaks an hour. Breaks due within 5 min merge.</div>
+<div style="background:#fff;border-radius:18px;padding:12px;display:flex;align-items:center;gap:12px;box-shadow:0 1px 0 #E1EEF4">
+<div style="width:40px;height:40px;flex:none;border-radius:13px;background:#DDF2FA;color:#2E9CC8;display:grid;place-items:center"><span style="font-family:'Material Symbols Rounded';font-size:21px;line-height:1;font-variation-settings:'FILL' 1">water_drop</span></div>
+<div style="flex:1"><div style="font-weight:800;font-size:15px">Water</div><div style="font-size:12px;color:#4A6B7C">Every 45 min · 1 min · 250 ml</div></div>
+<button onClick="{{ tWater.toggle }}" style="width:46px;height:28px;flex:none;border-radius:99px;border:0;background:{{ tWater.bg }};position:relative;cursor:pointer;transition:background .2s"><span style="position:absolute;top:3px;left:{{ tWater.x }};width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .2s"></span></button>
+</div>
+<div style="background:#fff;border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:12px;box-shadow:0 0 0 2px #5BC0E4">
+<div style="display:flex;align-items:center;gap:12px">
+<div style="width:40px;height:40px;flex:none;border-radius:13px;background:#DDF6EC;color:#1D7A57;display:grid;place-items:center"><span style="font-family:'Material Symbols Rounded';font-size:21px;line-height:1;font-variation-settings:'FILL' 1">accessibility_new</span></div>
+<div style="flex:1"><div style="font-weight:800;font-size:15px">Stand up</div><div style="font-size:12px;color:#4A6B7C">Editing</div></div>
+<button onClick="{{ tStand.toggle }}" style="width:46px;height:28px;flex:none;border-radius:99px;border:0;background:{{ tStand.bg }};position:relative;cursor:pointer;transition:background .2s"><span style="position:absolute;top:3px;left:{{ tStand.x }};width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .2s"></span></button>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
+<div style="background:#F1F8FB;border-radius:12px;padding:8px 10px"><div style="font-size:11px;font-weight:700;color:#4A6B7C">Every</div><div style="font:600 18px Fredoka,sans-serif">45 <span style="font-size:13px">min</span></div></div>
+<div style="background:#F1F8FB;border-radius:12px;padding:8px 10px"><div style="font-size:11px;font-weight:700;color:#4A6B7C">Break</div><div style="font:600 18px Fredoka,sans-serif">2 <span style="font-size:13px">min</span></div></div>
+<div style="background:#F1F8FB;border-radius:12px;padding:8px 10px"><div style="font-size:11px;font-weight:700;color:#4A6B7C">Snooze</div><div style="font:600 18px Fredoka,sans-serif">5 <span style="font-size:13px">min</span></div></div>
+</div>
+<div style="height:40px;border-radius:12px;background:#F1F8FB;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:13px;color:#24506A"><span style="font-family:'Material Symbols Rounded';font-size:18px;line-height:1;color:#557486">edit_note</span>Reach up high, then roll your shoulders back.</div>
+</div>
+<div style="background:#fff;border-radius:18px;padding:12px;display:flex;align-items:center;gap:12px;box-shadow:0 1px 0 #E1EEF4">
+<div style="width:40px;height:40px;flex:none;border-radius:13px;background:#DDF2FA;color:#0F5E85;display:grid;place-items:center"><span style="font-family:'Material Symbols Rounded';font-size:21px;line-height:1;font-variation-settings:'FILL' 1">visibility</span></div>
+<div style="flex:1"><div style="font-weight:800;font-size:15px">Look away</div><div style="font-size:12px;color:#4A6B7C">Every 20 min · 20 sec</div></div>
+<button onClick="{{ tEye.toggle }}" style="width:46px;height:28px;flex:none;border-radius:99px;border:0;background:{{ tEye.bg }};position:relative;cursor:pointer;transition:background .2s"><span style="position:absolute;top:3px;left:{{ tEye.x }};width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .2s"></span></button>
+</div>
+<div style="background:#fff;border-radius:18px;padding:12px;display:flex;align-items:center;gap:12px;box-shadow:0 1px 0 #E1EEF4">
+<div style="width:40px;height:40px;flex:none;border-radius:13px;background:#FFF3E9;color:#C2562F;display:grid;place-items:center"><span style="font-family:'Material Symbols Rounded';font-size:21px;line-height:1;font-variation-settings:'FILL' 1">back_hand</span></div>
+<div style="flex:1"><div style="font-weight:800;font-size:15px">Stretch wrists</div><div style="font-size:12px;color:#4A6B7C">Custom · every 60 min · 30 sec</div></div>
+<button onClick="{{ tCustom.toggle }}" style="width:46px;height:28px;flex:none;border-radius:99px;border:0;background:{{ tCustom.bg }};position:relative;cursor:pointer;transition:background .2s"><span style="position:absolute;top:3px;left:{{ tCustom.x }};width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .2s"></span></button>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:8px"><span style="font:600 17px Fredoka,sans-serif">Quiet hours</span><a href="#1b" style="font-size:13px;font-weight:700">Add window</a></div>
+<div style="background:#fff;border-radius:18px;box-shadow:0 1px 0 #E1EEF4;display:flex;flex-direction:column">
+<div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid #EDF4F7"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;color:#557486">restaurant</span><span style="flex:1;font-weight:800;font-size:14px">12:00 – 13:00</span><span style="font-size:12px;color:#4A6B7C">Every day</span></div>
+<div style="display:flex;align-items:center;gap:12px;padding:12px 14px"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;color:#557486">bedtime</span><span style="flex:1;font-weight:800;font-size:14px">18:30 – 08:00</span><span style="font-size:12px;color:#4A6B7C">Mon – Fri</span></div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);padding:8px 10px 10px;border-top:1px solid #E1EEF4;background:#fff">
+<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#557486"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;padding:4px 16px">sunny</span>Today</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:800;color:#0F5E85"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;padding:4px 16px;border-radius:99px;background:#DDF2FA;font-variation-settings:'FILL' 1">notifications_active</span>Breaks</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#557486"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;padding:4px 16px">checklist</span>Tasks</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#557486"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;padding:4px 16px">insights</span>Summary</div>
+</div>
+</div>
+</div></div>
+
+<div class="dv-opt" id="1d"><div class="dv-olabel"><a class="dv-oid" href="#1d">1d</a>Tasks · Eisenhower boxes</div>
+<div class="dv-card" style="width:380px;height:600px">
+<div style="height:100%;display:flex;flex-direction:column;background:#F6FBFD">
+<div style="display:flex;align-items:center;gap:10px;padding:16px 18px 8px">
+<div style="font:600 24px Fredoka,sans-serif;flex:1">Tasks</div>
+<button style="height:36px;padding:0 14px;border:0;border-radius:99px;background:#5BC0E4;color:#062C40;font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:4px"><span style="font-family:'Material Symbols Rounded';font-size:18px;line-height:1">add</span>Task</button>
+</div>
+<div style="flex:1;overflow:auto;padding:4px 18px 16px;display:flex;flex-direction:column;gap:12px">
+<div style="background:#FFE9E0;border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:flex-start;gap:10px"><div style="flex:1"><div style="font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#A33B17">Running</div><div style="font-weight:800;font-size:16px;margin-top:2px">Draft BRD v0.3</div><div style="font-size:12px;color:#7A3418;margin-top:2px">Estimate 1 h · over by 12 min</div></div><div style="font:600 30px/1 Fredoka,sans-serif;color:#7A3418">1:12</div></div>
+<div style="display:flex;gap:8px"><button style="flex:1;height:38px;border:0;border-radius:12px;background:#FF9B7E;color:#3A1205;font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px"><span style="font-family:'Material Symbols Rounded';font-size:18px;line-height:1;font-variation-settings:'FILL' 1">accessibility_new</span>Take a stand-up break</button><button style="width:42px;height:38px;border:0;border-radius:12px;background:#fff;color:#7A3418;cursor:pointer;display:grid;place-items:center"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;font-variation-settings:'FILL' 1">pause</span></button></div>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+<div style="background:#FFEFE8;border-radius:16px;padding:10px;min-height:128px;display:flex;flex-direction:column;gap:8px"><div><div style="font:600 15px Fredoka,sans-serif">Do first</div><div style="font-size:11px;font-weight:700;color:#7A3418">Urgent · important</div></div>
+<div style="display:flex;gap:6px;align-items:flex-start;font-size:13px;line-height:1.3"><span style="width:14px;height:14px;flex:none;margin-top:1px;border-radius:50%;border:2px solid #C2562F"></span><span style="flex:1">Draft BRD v0.3</span><span style="font-size:11px;font-weight:800;color:#A33B17">1h</span></div>
+<div style="display:flex;gap:6px;align-items:flex-start;font-size:13px;line-height:1.3"><span style="width:14px;height:14px;flex:none;margin-top:1px;border-radius:50%;border:2px solid #C2562F"></span><span style="flex:1">Fix test build</span><span style="font-size:11px;font-weight:800;color:#A33B17">2h</span></div></div>
+<div style="background:#E3F4FB;border-radius:16px;padding:10px;min-height:128px;display:flex;flex-direction:column;gap:8px"><div><div style="font:600 15px Fredoka,sans-serif">Schedule</div><div style="font-size:11px;font-weight:700;color:#0F5E85">Important</div></div>
+<div style="display:flex;gap:6px;align-items:flex-start;font-size:13px;line-height:1.3"><span style="width:14px;height:14px;flex:none;margin-top:1px;border-radius:50%;border:2px solid #2E9CC8"></span><span style="flex:1">Write UAT scripts</span><span style="font-size:11px;font-weight:800;color:#0F5E85">1d</span></div>
+<div style="display:flex;gap:6px;align-items:flex-start;font-size:13px;line-height:1.3"><span style="width:14px;height:14px;flex:none;margin-top:1px;border-radius:50%;background:#2E9CC8;border:2px solid #2E9CC8"></span><span style="flex:1;text-decoration:line-through;color:#4A6B7C">Read API docs</span><span style="font-size:11px;font-weight:800;color:#0F5E85">30m</span></div></div>
+<div style="background:#FFF6D9;border-radius:16px;padding:10px;min-height:110px;display:flex;flex-direction:column;gap:8px"><div><div style="font:600 15px Fredoka,sans-serif">Keep short</div><div style="font-size:11px;font-weight:700;color:#6E5300">Urgent</div></div>
+<div style="display:flex;gap:6px;align-items:flex-start;font-size:13px;line-height:1.3"><span style="width:14px;height:14px;flex:none;margin-top:1px;border-radius:50%;border:2px solid #B08A10"></span><span style="flex:1">Reply to team chat</span><span style="font-size:11px;font-weight:800;color:#6E5300">15m</span></div></div>
+<div style="background:#EDF2F4;border-radius:16px;padding:10px;min-height:110px;display:flex;flex-direction:column;gap:8px"><div><div style="font:600 15px Fredoka,sans-serif">Later</div><div style="font-size:11px;font-weight:700;color:#4A6B7C">Neither</div></div>
+<div style="display:flex;gap:6px;align-items:flex-start;font-size:13px;line-height:1.3"><span style="width:14px;height:14px;flex:none;margin-top:1px;border-radius:50%;border:2px solid #8AA3B0"></span><span style="flex:1">Tidy downloads</span><span style="font-size:11px;font-weight:800;color:#4A6B7C">10m</span></div></div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);padding:8px 10px 10px;border-top:1px solid #E1EEF4;background:#fff">
+<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#557486"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;padding:4px 16px">sunny</span>Today</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#557486"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;padding:4px 16px">notifications_active</span>Breaks</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:800;color:#0F5E85"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;padding:4px 16px;border-radius:99px;background:#DDF2FA;font-variation-settings:'FILL' 1">checklist</span>Tasks</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#557486"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;padding:4px 16px">insights</span>Summary</div>
+</div>
+</div>
+</div></div>
+
+<div class="dv-opt" id="1e"><div class="dv-olabel"><a class="dv-oid" href="#1e">1e</a>Daily summary + mood</div>
+<div class="dv-card" style="width:380px;height:600px">
+<div style="height:100%;display:flex;flex-direction:column;background:#F6FBFD">
+<div style="display:flex;align-items:baseline;gap:10px;padding:16px 18px 8px">
+<div style="font:600 24px Fredoka,sans-serif;flex:1">Summary</div><span style="font-size:13px;font-weight:700;color:#4A6B7C">Fri, Dec 11</span>
+</div>
+<div style="flex:1;overflow:auto;padding:4px 18px 16px;display:flex;flex-direction:column;gap:12px">
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
+<div style="background:#DDF6EC;border-radius:14px;padding:10px 8px;text-align:center"><div style="font:600 26px/1 Fredoka,sans-serif;color:#155E43">7</div><div style="font-size:11px;font-weight:800;color:#155E43;margin-top:4px">Done</div></div>
+<div style="background:#fff;border-radius:14px;padding:10px 8px;text-align:center;box-shadow:0 1px 0 #E1EEF4"><div style="font:600 26px/1 Fredoka,sans-serif">1</div><div style="font-size:11px;font-weight:700;color:#4A6B7C;margin-top:4px">Snoozed</div></div>
+<div style="background:#fff;border-radius:14px;padding:10px 8px;text-align:center;box-shadow:0 1px 0 #E1EEF4"><div style="font:600 26px/1 Fredoka,sans-serif">1</div><div style="font-size:11px;font-weight:700;color:#4A6B7C;margin-top:4px">Skipped</div></div>
+<div style="background:#fff;border-radius:14px;padding:10px 8px;text-align:center;box-shadow:0 1px 0 #E1EEF4"><div style="font:600 26px/1 Fredoka,sans-serif">0</div><div style="font-size:11px;font-weight:700;color:#4A6B7C;margin-top:4px">Missed</div></div>
+</div>
+<div style="background:#fff;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 1px 0 #E1EEF4">
+<div style="display:flex;align-items:baseline;gap:8px"><span style="font-weight:800;font-size:14px;flex:1">Water</span><span style="font:600 16px Fredoka,sans-serif">{{ waterLabel }}</span><span style="font-size:12px;color:#4A6B7C">/ 2,000 ml</span></div>
+<div style="height:10px;border-radius:99px;background:#E3F1F7;overflow:hidden"><div style="height:100%;width:{{ seaW }};background:linear-gradient(90deg,#86D3EF,#2E9CC8);border-radius:99px;transition:width .5s"></div></div>
+<div style="display:flex;align-items:center;gap:8px;font-size:13px;padding-top:4px;border-top:1px solid #EDF4F7"><span style="font-family:'Material Symbols Rounded';font-size:18px;line-height:1;color:#1D7A57;font-variation-settings:'FILL' 1">task_alt</span><span style="flex:1;font-weight:700">Tasks done</span><span style="font:600 16px Fredoka,sans-serif">3</span></div>
+</div>
+<div style="background:#fff;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 1px 0 #E1EEF4">
+<div style="display:flex;align-items:baseline"><span style="font-weight:800;font-size:14px;flex:1">Last 7 days</span><span style="font-size:12px;color:#4A6B7C">Water goal hit 4 of 7</span></div>
+<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:84px">
+<sc-for list="{{ week }}" as="d" hint-placeholder-count="7"><div style="display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end"><div style="width:100%;height:{{ d.h }};border-radius:8px;background:{{ d.bg }}"></div><span style="font-size:11px;font-weight:800;color:{{ d.fg }}">{{ d.d }}</span></div></sc-for>
+</div>
+</div>
+<div style="background:linear-gradient(180deg,#E6F7FD,#CDEEFA);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px">
+<div style="font:600 16px Fredoka,sans-serif">How's your energy today?</div>
+<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">
+<sc-for list="{{ moods }}" as="m" hint-placeholder-count="5"><button onClick="{{ m.pick }}" style="height:44px;border:0;border-radius:14px;background:{{ m.bg }};color:{{ m.fg }};font:600 18px Fredoka,sans-serif;cursor:pointer;transition:background .2s">{{ m.n }}</button></sc-for>
+</div>
+<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#24506A"><span>Drained</span><span>Full of energy</span></div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);padding:8px 10px 10px;border-top:1px solid #E1EEF4;background:#fff">
+<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#557486"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;padding:4px 16px">sunny</span>Today</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#557486"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;padding:4px 16px">notifications_active</span>Breaks</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#557486"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;padding:4px 16px">checklist</span>Tasks</div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:800;color:#0F5E85"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;padding:4px 16px;border-radius:99px;background:#DDF2FA;font-variation-settings:'FILL' 1">insights</span>Summary</div>
+</div>
+</div>
+</div></div>
+
+<div class="dv-opt" id="1f"><div class="dv-olabel"><a class="dv-oid" href="#1f">1f</a>Settings</div>
+<div class="dv-card" style="width:380px;height:600px">
+<div style="height:100%;display:flex;flex-direction:column;background:#F6FBFD">
+<div style="display:flex;align-items:center;gap:8px;padding:14px 14px 8px">
+<button style="width:36px;height:36px;border:0;border-radius:12px;background:#EAF5FA;color:#0F5E85;display:grid;place-items:center;cursor:pointer"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">arrow_back</span></button>
+<div style="font:600 22px Fredoka,sans-serif">Settings</div>
+</div>
+<div style="flex:1;overflow:auto;padding:4px 18px 18px;display:flex;flex-direction:column;gap:10px">
+<div style="font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#4A6B7C;margin-top:4px">You</div>
+<div style="background:#fff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 1px 0 #E1EEF4"><span style="font-weight:700;font-size:14px;flex:1">Your name</span><span style="font-weight:800;font-size:14px">Evelyn</span><span style="font-family:'Material Symbols Rounded';font-size:18px;line-height:1;color:#557486">edit</span></div>
+<div style="font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#4A6B7C;margin-top:6px">AI notes</div>
+<div style="background:#fff;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 1px 0 #E1EEF4">
+<div style="display:flex;gap:8px"><div style="flex:1;height:40px;border-radius:12px;background:#F1F8FB;display:flex;align-items:center;padding:0 12px;font:600 14px ui-monospace,Menlo,monospace;color:#24506A">sk-ant-…a1b2</div><button onClick="{{ testKey }}" style="height:40px;padding:0 14px;border:0;border-radius:12px;background:#5BC0E4;color:#062C40;font-size:13px;font-weight:800;cursor:pointer">Test</button></div>
+<div style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:{{ keyColor }}"><span style="font-family:'Material Symbols Rounded';font-size:18px;line-height:1;font-variation-settings:'FILL' 1">{{ keyIcon }}</span>{{ keyMsg }}</div>
+<div style="font-size:12px;line-height:1.45;color:#4A6B7C">AI usage is billed to your own account. <a href="#1f" style="font-weight:700">How to get a key</a></div>
+<div style="display:flex;align-items:center;gap:10px;padding-top:10px;border-top:1px solid #EDF4F7"><span style="font-weight:700;font-size:14px;flex:1">Note language</span>
+<div style="display:flex;padding:3px;border-radius:99px;background:#EAF5FA;gap:2px">
+<button onClick="{{ setEn }}" style="height:30px;padding:0 12px;border:0;border-radius:99px;background:{{ enBg }};color:{{ enFg }};font-size:12px;font-weight:800;cursor:pointer">English</button>
+<button onClick="{{ setVi }}" style="height:30px;padding:0 12px;border:0;border-radius:99px;background:{{ viBg }};color:{{ viFg }};font-size:12px;font-weight:800;cursor:pointer">Tiếng Việt</button>
+</div></div>
+</div>
+<div style="font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#4A6B7C;margin-top:6px">Water</div>
+<div style="background:#fff;border-radius:16px;box-shadow:0 1px 0 #E1EEF4;display:flex;flex-direction:column">
+<div style="display:flex;align-items:center;padding:12px 14px;border-bottom:1px solid #EDF4F7;font-size:14px"><span style="flex:1;font-weight:700">Daily goal</span><span style="font-weight:800">2,000 ml</span></div>
+<div style="display:flex;align-items:center;padding:12px 14px;border-bottom:1px solid #EDF4F7;font-size:14px"><span style="flex:1;font-weight:700">Per drink</span><span style="font-weight:800">250 ml</span></div>
+<div style="display:flex;align-items:center;gap:8px;padding:10px 14px;font-size:14px"><span style="flex:1;font-weight:700">Weight <span style="font-weight:400;color:#4A6B7C">(optional)</span></span><span style="width:56px;height:32px;border-radius:10px;background:#F1F8FB;display:grid;place-items:center;font-weight:700;color:#557486">— kg</span><span style="height:32px;padding:0 10px;border-radius:10px;background:#EDF2F4;color:#6B8390;display:grid;place-items:center;font-size:12px;font-weight:800">Recommend</span></div>
+</div>
+<div style="font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#4A6B7C;margin-top:6px">Quotes</div>
+<div style="background:#fff;border-radius:16px;box-shadow:0 1px 0 #E1EEF4;display:flex;flex-direction:column">
+<div style="display:flex;align-items:center;padding:12px 14px;border-bottom:1px solid #EDF4F7;font-size:14px"><span style="flex:1;font-weight:700">Show a quote every</span><span style="font-weight:800">90 min</span></div>
+<div style="display:flex;align-items:center;padding:12px 14px;font-size:14px"><span style="flex:1;font-weight:700">My quotes</span><span style="color:#4A6B7C;font-weight:700">6</span><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1;color:#557486">chevron_right</span></div>
+</div>
+<button style="margin-top:6px;height:44px;border:2px solid #CDE6F0;border-radius:14px;background:transparent;color:#0F5E85;font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px"><span style="font-family:'Material Symbols Rounded';font-size:20px;line-height:1">replay</span>Replay tour</button>
+</div>
+</div>
+</div></div>
+
+</div>
+<p class="dv-next">Try next: "3 directions for <a class="dv-oid" href="#1a">1a</a> only" · "dark mode of <a class="dv-oid" href="#1a">1a</a>" · "show the remaining tour steps after <a class="dv-oid" href="#1g">1g</a>"</p>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;waterViz&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;horizon&quot;,&quot;bar&quot;],&quot;default&quot;:&quot;horizon&quot;,&quot;tsType&quot;:&quot;'horizon'|'bar'&quot;,&quot;section&quot;:&quot;Home&quot;},&quot;showQuote&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Home&quot;},&quot;noteLang&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;en&quot;,&quot;vi&quot;],&quot;default&quot;:&quot;en&quot;,&quot;tsType&quot;:&quot;'en'|'vi'&quot;,&quot;section&quot;:&quot;AI note&quot;}}">
+class Component extends DCLogic {
+  state = { water: 1250, on: { water: true, stand: true, eye: true, custom: false }, mood: 4, sec: 84, lang: null, keyOk: true, cheer: '' };
+  componentDidMount() { this.t = setInterval(() => this.setState(s => ({ sec: s.sec <= 0 ? 120 : s.sec - 1 })), 1000); }
+  componentWillUnmount() { clearInterval(this.t); clearTimeout(this.ct); }
+  drip(key, { size = 48, color = '#8FE0D9', face = 'happy', outline = false, bob = false } = {}) {
+    const e = React.createElement, ink = '#0C3B3E', sw = Math.max(2, Math.round(size / 22));
+    const dot = k => e('div', { key: k, style: { width: size * .1, height: size * .13, borderRadius: '50%', background: ink } });
+    const arc = k => e('div', { key: k, style: { width: size * .15, height: size * .08, marginTop: size * .04, borderTop: `${sw}px solid ${ink}`, borderRadius: '99px 99px 0 0' } });
+    const eyes = face === 'focus' ? [arc(1), arc(2)] : face === 'wink' ? [dot(1), arc(2)] : [dot(1), dot(2)];
+    const cheek = side => e('div', { style: { position: 'absolute', [side]: size * .17, top: size * .86, width: size * .14, height: size * .08, borderRadius: '50%', background: '#FF9C8A', opacity: .7 } });
+    return e('div', { key, style: { position: 'relative', width: size, height: size * 1.2, flex: 'none', animation: bob ? 'dripBob 3.2s ease-in-out infinite' : 'none' } },
+      e('div', { style: { position: 'absolute', left: 0, top: size * .2, width: size, height: size, boxSizing: 'border-box', background: color, border: outline ? `${sw}px solid ${ink}` : 'none', borderRadius: '0 50% 50% 50%', transform: 'rotate(45deg)', boxShadow: outline ? 'none' : 'inset -5px -5px 0 rgba(12,59,62,.08)' } }),
+      e('div', { style: { position: 'absolute', left: size * .2, top: size * .5, width: size * .13, height: size * .22, borderRadius: '50%', background: 'rgba(255,255,255,.75)', transform: 'rotate(25deg)' } }),
+      e('div', { style: { position: 'absolute', left: 0, right: 0, top: size * .68, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: size * .05 } },
+        e('div', { style: { display: 'flex', gap: size * .2, alignItems: 'flex-start', height: size * .14 } }, ...eyes),
+        e('div', { style: { width: face === 'focus' ? size * .12 : size * .2, height: size * .1, border: `${sw}px solid ${ink}`, borderTop: 'none', borderRadius: '0 0 99px 99px' } })),
+      cheek('left'), cheek('right'));
+  }
+  renderVals() {
+    const s = this.state, goal = 2000, w = s.water;
+    const p0 = Math.min(100, Math.round(w / goal * 100)), r = s.sec / 120;
+    const msT = (on, off) => [['¼', 500], ['⅓', 667], ['½', 1000], ['Goal', 2000]].map(([label, v]) => ({ label, ...(w >= v ? on : off) }));
+    const t2 = {
+      fillH: `${p0}%`, dripBottom: `calc(${p0}% - 14px)`,
+      dripBottomB: `${Math.round(p0 / 100 * 150) - 8}px`,
+      seaC: `${18 + p0 * 0.42}%`, dripCBottom: `calc(${18 + p0 * 0.42}% - 14px)`,
+      drainC: `${15 + r * 55}%`, drainDrip: `calc(${15 + r * 55}% - 16px)`,
+      barW: `${r * 100}%`, ringA: `conic-gradient(#3BBFB6 ${Math.round(r * 360)}deg, #DDF3F0 0)`,
+      msA: msT({ bg: '#0C3B3E', fg: '#fff' }, { bg: '#E3F6F4', fg: '#0C3B3E' }),
+      msB: msT({ bg: '#FFD36E', fg: '#0C3B3E', bd: '2px solid #0C3B3E' }, { bg: '#fff', fg: '#0C3B3E', bd: '2px dashed #0C3B3E' }),
+      msC: msT({ bg: '#0C3B3E', fg: '#fff' }, { bg: 'rgba(255,255,255,.7)', fg: '#0C3B3E' }),
+      dripA: this.drip('a1', { size: 34 }), dripAbreak: this.drip('a2', { size: 70, face: 'focus' }), dripAnote: this.drip('a3', { size: 96, bob: true }),
+      dripB: this.drip('b1', { size: 38, color: '#BDF0EB', outline: true }), dripBbreak: this.drip('b2', { size: 96, color: '#BDF0EB', outline: true, face: 'focus', bob: true }), dripBnote: this.drip('b3', { size: 88, color: '#8FE0D9', outline: true, face: 'wink', bob: true }),
+      dripC: this.drip('c1', { size: 46, color: '#C8F3EF', bob: true }), dripCbreak: this.drip('c2', { size: 58, color: '#C8F3EF', face: 'focus', bob: true }), dripCnote: this.drip('c3', { size: 84, color: '#C8F3EF', bob: true })
+    };
+    const pct = Math.min(100, Math.round(w / goal * 100));
+    const marks = [['¼', 500], ['⅓', 667], ['½', 1000], ['Goal', 2000]];
+    const addWater = () => {
+      const nw = s.water >= goal ? 0 : s.water + 250;
+      const hit = marks.find(([, v]) => s.water < v && nw >= v);
+      const msg = hit ? (hit[0] === 'Goal' ? 'Goal reached. Amazing!' : `${hit[0]} of your goal. Keep going!`) : '';
+      this.setState({ water: nw, cheer: msg });
+      clearTimeout(this.ct); if (msg) this.ct = setTimeout(() => this.setState({ cheer: '' }), 2200);
+    };
+    const tog = k => ({ bg: s.on[k] ? '#2E9CC8' : '#C9DCE5', x: s.on[k] ? '21px' : '3px', toggle: () => this.setState(p => ({ on: { ...p.on, [k]: !p.on[k] } })) });
+    const lang = s.lang ?? this.props.noteLang ?? 'en';
+    const view = this.props.waterViz ?? 'horizon';
+    const deg = Math.round(s.sec / 120 * 360);
+    const week = [['S', 80, 1], ['M', 100, 1], ['T', 55, 0], ['W', 100, 1], ['T', 70, 0], ['F', 100, 1], ['S', pct, 2]];
+    return {
+      ...t2,
+      showQuote: this.props.showQuote ?? true,
+      isHorizon: view === 'horizon', isBar: view === 'bar',
+      waterLabel: w.toLocaleString('en-US'), pct, seaH: `${Math.max(10, pct * 0.92)}%`, seaW: `${pct}%`,
+      addWater, cheer: s.cheer,
+      milestones: marks.map(([label, v]) => ({ label, bg: w >= v ? '#0B2F42' : 'rgba(255,255,255,.8)', fg: w >= v ? '#fff' : '#0B2F42' })),
+      tWater: tog('water'), tStand: tog('stand'), tEye: tog('eye'), tCustom: tog('custom'),
+      clock: `${Math.floor(s.sec / 60)}:${String(s.sec % 60).padStart(2, '0')}`,
+      ringBg: `conic-gradient(#5BC0E4 ${deg}deg, #E3F1F7 0)`,
+      langLabel: lang === 'vi' ? 'Tiếng Việt' : 'English',
+      noteText: lang === 'vi' ? 'Duỗi người tốt lắm! Chiều nay lưng bạn sẽ cảm ơn bạn đấy.' : 'Nice stretch! Your back will thank you this afternoon.',
+      noteProgress: lang === 'vi' ? '3/5 lần đứng dậy hôm nay' : '3 of 5 stand-ups today',
+      week: week.map(([d, h, t]) => ({ d, h: `${Math.max(8, h)}%`, bg: t === 2 ? '#5BC0E4' : h >= 100 ? '#2E9CC8' : '#C4E6F3', fg: t === 2 ? '#0F5E85' : '#557486' })),
+      moods: [1, 2, 3, 4, 5].map(n => ({ n, bg: s.mood === n ? '#0F5E85' : '#fff', fg: s.mood === n ? '#fff' : '#0B2F42', pick: () => this.setState({ mood: n }) })),
+      enBg: lang === 'en' ? '#fff' : 'transparent', enFg: lang === 'en' ? '#0B2F42' : '#4A6B7C',
+      viBg: lang === 'vi' ? '#fff' : 'transparent', viFg: lang === 'vi' ? '#0B2F42' : '#4A6B7C',
+      setEn: () => this.setState({ lang: 'en' }), setVi: () => this.setState({ lang: 'vi' }),
+      testKey: () => this.setState(p => ({ keyOk: !p.keyOk })),
+      keyColor: s.keyOk ? '#1D7A57' : '#B23A1A', keyIcon: s.keyOk ? 'check_circle' : 'error', keyMsg: s.keyOk ? 'Key works' : 'Key not valid. Check it and try again.'
+    };
+  }
+}
+</script>
+</body>
+</html>

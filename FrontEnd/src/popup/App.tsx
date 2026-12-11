@@ -1,20 +1,28 @@
 import { useEffect, useState } from "react";
-import { greeting } from "../lib/greeting";
 import { shouldAutoStartTour } from "../lib/tour";
 import { useStored } from "./useStored";
 import { TodayTab } from "./TodayTab";
 import { RemindersTab } from "./RemindersTab";
 import { TasksTab } from "./TasksTab";
+import { SummaryTab } from "./SummaryTab";
 import { QuotesTab } from "./QuotesTab";
 import { SettingsTab } from "./SettingsTab";
 import { Tour } from "./Tour";
+import { Icon } from "./ui";
 
-const TABS = ["Today", "Reminders", "Tasks", "Quotes", "Settings"] as const;
-type Tab = (typeof TABS)[number];
+// Design 1 "Horizon": 4 bottom tabs (Today, Breaks, Tasks, Summary); Settings behind the gear on Today;
+// My quotes inside Settings. Same screens and features as before, only arranged and styled like the design.
+const TABS = [
+  { id: "today", label: "Today", icon: "sunny" },
+  { id: "breaks", label: "Breaks", icon: "notifications_active" },
+  { id: "tasks", label: "Tasks", icon: "checklist" },
+  { id: "summary", label: "Summary", icon: "insights" },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
+type View = Tab | "settings" | "quotes";
 
 export function App() {
-  const [tab, setTab] = useState<Tab>("Today");
-  const [profile] = useStored("profile", { name: null });
+  const [view, setView] = useState<View>("today");
   const [tour, , tourLoaded] = useStored("tour", { completed: false });
   const [showTour, setShowTour] = useState(false);
 
@@ -23,36 +31,43 @@ export function App() {
     if (tourLoaded && shouldAutoStartTour(tour)) setShowTour(true);
   }, [tourLoaded, tour]);
 
-  if (showTour) return <Tour onClose={() => setShowTour(false)} />;
-
   return (
-    <div className="flex w-[380px] flex-col gap-3 p-3">
-      {/* BR-25 / RU-16: greet the user each time the extension opens. */}
-      <header>
-        <p className="text-lg font-semibold text-slate-900">{greeting(profile.name, new Date())}</p>
-        <p className="text-xs text-slate-600">Healthy breaks that keep you productive.</p>
-      </header>
-      <nav role="tablist" aria-label="Sections" className="flex gap-1 border-b border-slate-300">
-        {TABS.map((t) => (
-          <button
-            key={t}
-            type="button"
-            role="tab"
-            aria-selected={tab === t}
-            onClick={() => setTab(t)}
-            className={`rounded-t-md px-2 py-1 text-sm ${tab === t ? "bg-teal-700 text-white" : "text-slate-800 hover:bg-slate-100"}`}
-          >
-            {t}
-          </button>
-        ))}
-      </nav>
-      <main role="tabpanel" aria-label={tab}>
-        {tab === "Today" && <TodayTab />}
-        {tab === "Reminders" && <RemindersTab />}
-        {tab === "Tasks" && <TasksTab />}
-        {tab === "Quotes" && <QuotesTab />}
-        {tab === "Settings" && <SettingsTab onReplayTour={() => setShowTour(true)} />}
-      </main>
+    <div className="flex h-[var(--popup-height)] w-[var(--popup-width)] flex-col overflow-hidden bg-page text-ink">
+      {showTour ? (
+        <Tour onClose={() => setShowTour(false)} />
+      ) : (
+        <>
+          <main className="flex min-h-0 flex-1 flex-col">
+            {view === "today" && <TodayTab onOpenSettings={() => setView("settings")} />}
+            {view === "breaks" && <RemindersTab />}
+            {view === "tasks" && <TasksTab />}
+            {view === "summary" && <SummaryTab />}
+            {view === "settings" && (
+              <SettingsTab onReplayTour={() => setShowTour(true)} onBack={() => setView("today")} onOpenQuotes={() => setView("quotes")} />
+            )}
+            {view === "quotes" && <QuotesTab onBack={() => setView("settings")} />}
+          </main>
+          {view !== "settings" && view !== "quotes" && (
+            <nav aria-label="Main" className="grid grid-cols-4 border-t border-line bg-surface px-2.5 pb-2.5 pt-2">
+              {TABS.map((t) => {
+                const active = view === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => setView(t.id)}
+                    className={`flex flex-col items-center gap-[3px] text-[11px] ${active ? "font-extrabold text-deep" : "font-bold text-subtle"}`}
+                  >
+                    <Icon name={t.icon} fill={active} className={`rounded-pill px-4 py-1 text-[20px] ${active ? "bg-pale" : ""}`} />
+                    {t.label}
+                  </button>
+                );
+              })}
+            </nav>
+          )}
+        </>
+      )}
     </div>
   );
 }
