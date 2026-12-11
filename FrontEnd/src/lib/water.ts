@@ -13,6 +13,28 @@ export function addDrink(totalMl: number, perDrinkMl: number): number {
   return totalMl + perDrinkMl;
 }
 
+// BR-39: subtracting never takes today's total below 0 ml.
+export function subtractDrink(totalMl: number, amountMl: number): number {
+  return Math.max(0, totalMl - amountMl);
+}
+
+// RU-24: remaining ml = daily goal − today's total, never below 0.
+export function remainingMl(goalMl: number, totalMl: number): number {
+  return Math.max(0, goalMl - totalMl);
+}
+
+// RU-24: amount per water reminder, rounded to the nearest 10 ml and kept between 100 and 500 ml.
+export const REMINDER_AMOUNT_STEP_ML = 10;
+export const REMINDER_AMOUNT_MIN_ML = 100;
+export const REMINDER_AMOUNT_MAX_ML = 500;
+
+/** RU-24: remaining ÷ reminders left; falls back to the "amount per drink" setting when none are left or the goal is reached. */
+export function amountPerReminder(remaining: number, remindersLeft: number, perDrinkMl: number): number {
+  if (remindersLeft <= 0 || remaining <= 0) return perDrinkMl;
+  const rounded = Math.round(remaining / remindersLeft / REMINDER_AMOUNT_STEP_ML) * REMINDER_AMOUNT_STEP_ML;
+  return Math.min(REMINDER_AMOUNT_MAX_ML, Math.max(REMINDER_AMOUNT_MIN_ML, rounded));
+}
+
 // BR-37: a drink logged by hand must be a whole number of ml above 0.
 export function isValidDrinkAmount(ml: number): boolean {
   return Number.isInteger(ml) && ml > 0;

@@ -1,6 +1,7 @@
 import { dayPeriod, type DayPeriod } from "./time";
 import { formatMl } from "./water";
-import { MILESTONE_NOTES, pickFallback } from "./fallbackNotes";
+import { MILESTONE_NOTES, pickFallback, pickGentle } from "./fallbackNotes";
+import { isValidMood } from "./day";
 import type { KeyStatus, Lang, MilestoneId, ReminderKind } from "./types";
 
 // F4 AI-suggested note.
@@ -12,6 +13,7 @@ export const MAX_NOTE_WORDS = 30; // NFR-08
 /**
  * NFR-02 / RU-11: the ONLY fields that ever leave the device.
  * No name, notes, tasks, quotes, weight or custom reminder names (BR-15, BR-26, Q16a).
+ * BR-44: today's latest mood is added only as a number 1-5, and only when there is a rating today.
  */
 export interface NoteContext {
   reminderType: "water" | "stand up" | "look away" | "custom break";
@@ -20,6 +22,7 @@ export interface NoteContext {
   timeOfDay: DayPeriod;
   milestone: MilestoneId | null;
   language: Lang;
+  mood?: number;
 }
 
 const TYPE_LABEL: Record<ReminderKind, NoteContext["reminderType"]> = {
@@ -37,17 +40,20 @@ export interface NoteContextInput {
   milestone: MilestoneId | null;
   now: Date;
   language: Lang;
+  /** BR-44: today's latest mood rating (1-5), or null/undefined when there is none today. */
+  mood?: number | null;
 }
 
-// RU-11: context = reminder type, action taken, today's progress, time of day.
+// RU-11: context = reminder type, action taken, today's progress, time of day (+ today's latest mood, BR-44).
 // Q16: water uses "1,500 of 2,000 ml"; other types use "3 of 5 done today".
 export function buildNoteContext(input: NoteContextInput): NoteContext {
-  const { reminder, stats, water, milestone, now, language } = input;
+  const { reminder, stats, water, milestone, now, language, mood } = input;
   const progress =
     reminder.kind === "water"
       ? `${formatMl(water.waterMl)} of ${formatMl(water.goalMl)}`
       : `${stats.done} of ${stats.shown} done today`;
-  return { reminderType: TYPE_LABEL[reminder.kind], action: "done", progress, timeOfDay: dayPeriod(now), milestone, language };
+  const base: NoteContext = { reminderType: TYPE_LABEL[reminder.kind], action: "done", progress, timeOfDay: dayPeriod(now), milestone, language };
+  return isValidMood(mood ?? 0) ? { ...base, mood: mood as number } : base;
 }
 
 const MILESTONE_TEXT: Record<MilestoneId, string> = {
@@ -64,6 +70,7 @@ export function buildPrompt(ctx: NoteContext): { system: string; user: string } 
     "You write one short, warm, encouraging note for a person who just finished a health break during their workday.",
     `Rules: at most ${MAX_NOTE_WORDS} words. Positive tone. No medical advice, no diagnosis, no health claims or numbers about health.`,
     "Do not ask questions. Do not use hashtags or emojis.",
+    "If a mood rating is given and it is low (1 or 2), be extra gentle and kind; never comment on health or feelings as a doctor would.",
     `Write in ${language}. Reply with the note only.`,
   ].join("\n");
   const lines = [
@@ -72,6 +79,7 @@ export function buildPrompt(ctx: NoteContext): { system: string; user: string } 
     `Today's progress: ${ctx.progress}`,
     `Time of day: ${ctx.timeOfDay}`,
   ];
+  if (ctx.mood !== undefined) lines.push(`Latest mood today (1 = very low, 5 = great): ${ctx.mood}`);
   if (ctx.milestone) lines.push(`Milestone: the person just ${MILESTONE_TEXT[ctx.milestone]}. Cheer them on.`);
   return { system, user: lines.join("\n") };
 }
@@ -143,6 +151,8 @@ function offlineNote(req: NoteRequest, random: () => number): Pick<NoteResult, "
     if (own) return { text: own, source: "user" };
     return { text: MILESTONE_NOTES[req.ctx.language][req.ctx.milestone], source: "fallback" };
   }
+  // BR-44: gentler built-in notes when today's latest mood is 1 or 2.
+  if (req.ctx.mood === 1 || req.ctx.mood === 2) return { text: pickGentle(req.ctx.language, random), source: "fallback" };
   return { text: pickFallback(req.kind, req.ctx.language, random), source: "fallback" };
 }
 

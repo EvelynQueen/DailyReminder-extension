@@ -1,6 +1,7 @@
 import type {
   DayRecord,
   KeyStatus,
+  MoodNotifState,
   Occurrence,
   Profile,
   Quote,
@@ -28,6 +29,7 @@ export interface StoreShape {
   tour: TourState;
   apiKey: string;
   keyStatus: KeyStatus;
+  moodNotif: MoodNotifState;
 }
 
 export type StoreKey = keyof StoreShape;

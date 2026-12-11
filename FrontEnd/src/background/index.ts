@@ -3,13 +3,17 @@ import {
   handleAlarm,
   handleGetNote,
   handleLogWater,
-  handleSetMood,
+  handleSubtractWater,
+  handleMoodRateButton,
+  handleMoodSnooze,
+  handleRateMood,
   handleSkip,
   handleSnooze,
   handleStartBreak,
   handleTestKey,
   handleTourEnded,
   initDefaults,
+  moodIndexFromNotification,
   occIdFromNotification,
   serial,
   syncAll,
@@ -41,7 +45,13 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 });
 
 // BR-04: buttons 0 = Start break (Done), 1 = Snooze.
+// BR-42: mood check-in buttons 0 = Rate mood, 1 = Snooze.
 chrome.notifications.onButtonClicked.addListener((notifId, buttonIndex) => {
+  const moodIndex = moodIndexFromNotification(notifId);
+  if (moodIndex !== null) {
+    void serial(() => (buttonIndex === 0 ? handleMoodRateButton(moodIndex) : handleMoodSnooze(moodIndex)));
+    return;
+  }
   const occId = occIdFromNotification(notifId);
   if (!occId) return;
   void serial(() => (buttonIndex === 0 ? handleStartBreak(occId) : handleSnooze(occId)));
@@ -92,14 +102,18 @@ chrome.runtime.onMessage.addListener((message: Request, sender, sendResponse) =>
         return handleGetNote(message.occurrenceId);
       case "testKey":
         return { result: await handleTestKey() };
-      case "setMood":
-        return { ok: await serial(() => handleSetMood(message.value)) };
+      case "rateMood":
+        // BR-42 / RU-26.
+        return { ok: await serial(() => handleRateMood(message.index, message.rating)) };
       case "tourEnded":
         await serial(() => handleTourEnded());
         return { ok: true };
       case "logWater":
         // BR-37 / RU-23. Uses the queue inside; the AI call (if any) runs outside it.
         return handleLogWater(message.amountMl);
+      case "subtractWater":
+        // BR-38 / RU-25.
+        return handleSubtractWater(message.amountMl);
     }
   };
   run().then(sendResponse, () => sendResponse(undefined));

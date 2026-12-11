@@ -27,11 +27,51 @@ export const QUADRANT_LABEL: Record<Quadrant, string> = {
   Q4: "Drop or do later",
 };
 
-/** Q29: tasks shown in four quadrant boxes. Done tasks are left out. */
+/** Q29 / BR-49: tasks shown in four quadrant boxes (Q1, Q2, Q3, Q4), each sorted by RU-30. Done tasks are left out. */
 export function groupByQuadrant(tasks: Task[]): Record<Quadrant, Task[]> {
   const groups: Record<Quadrant, Task[]> = { Q1: [], Q2: [], Q3: [], Q4: [] };
   for (const t of tasks) if (t.doneAt === null) groups[quadrant(t.urgent, t.important)].push(t);
-  return groups;
+  return { Q1: sortInBox(groups.Q1), Q2: sortInBox(groups.Q2), Q3: sortInBox(groups.Q3), Q4: sortInBox(groups.Q4) };
+}
+
+// BR-47 / RU-14: estimate in minutes (1 hour = 60 min, 1 day = 480 min).
+export function estimateInMinutes(t: Task): number {
+  return estimateMinutes(t.estimateValue, t.estimateUnit);
+}
+
+// RU-30 inside a box: estimate shortest first, then due date earliest first (no due date after any due date),
+// then the order the tasks were added (the list order, earliest first).
+export function sortInBox(tasks: Task[]): Task[] {
+  return tasks
+    .map((t, i) => ({ t, i }))
+    .sort((a, b) => {
+      const est = estimateInMinutes(a.t) - estimateInMinutes(b.t);
+      if (est !== 0) return est;
+      const da = a.t.dueDate ?? null;
+      const db = b.t.dueDate ?? null;
+      if (da !== db) {
+        if (da === null) return 1;
+        if (db === null) return -1;
+        return da < db ? -1 : 1;
+      }
+      return a.i - b.i;
+    })
+    .map((x) => x.t);
+}
+
+// RU-31 / BR-50: an estimate of 15 minutes or less is a "Quick win".
+export const QUICK_WIN_MAX_MIN = 15;
+export function isQuickWin(t: Task): boolean {
+  return estimateInMinutes(t) <= QUICK_WIN_MAX_MIN;
+}
+
+// BR-48: a due date is optional; if given it must be a real date "YYYY-MM-DD".
+export function isValidDueDate(value: string | null | undefined): boolean {
+  if (value === null || value === undefined || value === "") return true;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return false;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return d.getFullYear() === Number(m[1]) && d.getMonth() === Number(m[2]) - 1 && d.getDate() === Number(m[3]);
 }
 
 // BR-20: plain-English checks before saving a task.

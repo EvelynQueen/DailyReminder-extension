@@ -45,6 +45,17 @@ export function quietEndsAt(now: number, windows: QuietWindow[]): number | null 
   return t;
 }
 
+// RU-24: when does the next quiet-hours window start later today? Null if none starts before midnight.
+export function nextQuietStartToday(now: Date, windows: QuietWindow[]): number | null {
+  const m = now.getHours() * 60 + now.getMinutes();
+  const starts = windows
+    .filter((w) => appliesOn(w, now.getDay()))
+    .map((w) => parseHHMM(w.start))
+    .filter((s): s is number => s !== null && s > m)
+    .map((s) => at(now, 0, s));
+  return starts.length ? Math.min(...starts) : null;
+}
+
 // BR-06: plain-English checks before saving a window.
 export function validateQuietWindow(w: QuietWindow): string[] {
   const problems: string[] = [];

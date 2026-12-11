@@ -3,7 +3,8 @@ import { KEY_PROBLEM_MESSAGE } from "../lib/aiNote";
 import { KEY_BILLING_NOTE, KEY_HELP_URL, KEY_TEST_MESSAGE, deleteApiKey, maskKey, normalizeKey, readApiKey, saveApiKey, type KeyTestResult } from "../lib/apiKey";
 import { normalizeName } from "../lib/greeting";
 import { send } from "../lib/messages";
-import { defaultSettings } from "../lib/settings";
+import { MOOD_NOTE, validateMoodTimes } from "../lib/mood";
+import { defaultSettings, moodTimesOf } from "../lib/settings";
 import type { Lang } from "../lib/types";
 import { WATER_DISCLAIMER, isValidWeight, recommendGoal, validateWaterSettings } from "../lib/water";
 import { QuotePeriodRow } from "./QuotesTab";
@@ -31,6 +32,9 @@ export function SettingsTab({ onReplayTour, onBack, onOpenQuotes }: { onReplayTo
         <GroupLabel>Water</GroupLabel>
         <WaterSettingsForm />
 
+        <GroupLabel>Mood check-ins</GroupLabel>
+        <MoodTimesSettings />
+
         <GroupLabel>Quotes</GroupLabel>
         <div className={card}>
           <QuotePeriodRow />
@@ -48,6 +52,51 @@ export function SettingsTab({ onReplayTour, onBack, onOpenQuotes }: { onReplayTo
         </Button>
       </ScreenBody>
     </>
+  );
+}
+
+// BR-41: the 3 mood check-in times (default 09:00, 14:00, 20:00), in order and all different.
+function MoodTimesSettings() {
+  const [settings, saveSettings] = useStored("settings", defaultSettings("en"));
+  const saved = moodTimesOf(settings);
+  const [draft, setDraft] = useState<string[] | null>(null);
+  const [problems, setProblems] = useState<string[]>([]);
+  const [done, setDone] = useState(false);
+  const times = draft ?? saved;
+  const labels = ["First", "Second", "Third"];
+
+  const save = async () => {
+    const p = validateMoodTimes(times);
+    setProblems(p);
+    if (p.length) return;
+    await saveSettings({ ...settings, moodTimes: [times[0], times[1], times[2]] });
+    setDraft(null);
+    setDone(true);
+  };
+
+  return (
+    <div className={card}>
+      {times.map((t, i) => (
+        <label key={labels[i]} className={`${row} border-b border-divider`}>
+          <span className="flex-1 font-bold">{labels[i]} check-in</span>
+          <input
+            type="time"
+            className="value-input w-[6.5em]"
+            value={t}
+            onChange={(e) => {
+              setDone(false);
+              setDraft(times.map((x, j) => (j === i ? e.target.value : x)));
+            }}
+          />
+        </label>
+      ))}
+      <div className="flex items-center gap-2 px-3.5 py-2.5">
+        <Button className="h-9" disabled={draft === null} onClick={() => void save()}>Save times</Button>
+        {done && <span className="flex items-center gap-1 text-xs font-bold text-good" aria-live="polite"><Icon name="check_circle" fill className="text-[16px]" />Saved</span>}
+      </div>
+      {problems.length > 0 && <div className="px-3.5 pb-3"><Problems items={problems} /></div>}
+      <p className="px-3.5 pb-3 text-xs text-muted">{MOOD_NOTE}</p>
+    </div>
   );
 }
 

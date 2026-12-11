@@ -1,16 +1,18 @@
+import { useEffect, useState } from "react";
 import { goalHit, lastSevenDays, newDay, tasksDoneOn } from "../lib/day";
 import { send } from "../lib/messages";
-import { defaultSettings } from "../lib/settings";
-import { dayKey } from "../lib/time";
+import { MOOD_EMOJI, MOOD_NOTE, checkinsOf, checkpointState, moodAverage, moodTrend, nearestEmoji, type Trend } from "../lib/mood";
+import { defaultSettings, moodTimesOf } from "../lib/settings";
+import { dayKey, dayKeyDaysAgo } from "../lib/time";
 import { formatMl } from "../lib/water";
 import type { DayRecord } from "../lib/types";
+import { MoodPicker } from "./MoodPicker";
 import { Icon, ScreenBody, ScreenHeader } from "./ui";
 import { useStored } from "./useStored";
 
 const asDate = (d: DayRecord) => new Date(`${d.date}T12:00:00`);
 
-// Design 1e "Summary": daily summary (BR-16), last 7 days (BR-17), 1-5 mood check (BR-36).
-// Same data as before; it used to live on the Today tab.
+// Design 1e "Summary": daily summary (BR-16), last 7 days (BR-17), mood check-ins (BR-43, replaces BR-36).
 export function SummaryTab() {
   const [settings] = useStored("settings", defaultSettings("en"));
   const [stored] = useStored("today", newDay(dayKey(new Date()), settings.water.goalMl));
@@ -81,40 +83,112 @@ export function SummaryTab() {
               );
             })}
           </div>
+          {/* BR-43: each day's mood average under the bars. */}
+          <div aria-hidden="true" className="-mt-1.5 grid grid-cols-7 gap-2 text-center text-[10px] font-bold text-ink-2">
+            {week.map((d) => {
+              const a = moodAverage(checkinsOf(d));
+              return <span key={d.date}>{a === null ? "–" : nearestEmoji(a)}</span>;
+            })}
+          </div>
           {/* Screen readers get the full numbers for each day (the chart above is visual only). */}
           <ul className="sr-only">
             {week.map((d) => (
               <li key={d.date}>
                 {asDate(d).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}: {formatMl(d.waterMl)} of{" "}
-                {formatMl(d.goalMl)}, goal {goalHit(d) ? "hit" : "not hit"}, {d.done} done, {d.missed} missed, mood {d.mood ?? "not set"}.
+                {formatMl(d.goalMl)}, goal {goalHit(d) ? "hit" : "not hit"}, {d.done} done, {d.missed} missed, mood average {moodAverage(checkinsOf(d))?.toFixed(1) ?? "not rated"}.
               </li>
             ))}
           </ul>
         </section>
 
-        <section className="flex flex-col gap-2.5 rounded-card p-3.5" style={{ background: "linear-gradient(180deg, var(--color-sky-top), var(--color-mood-bottom))" }}>
-          <h2 id="mood-label" className="font-display text-base font-semibold">How's your energy today?</h2>
-          <div role="radiogroup" aria-labelledby="mood-label" className="grid grid-cols-5 gap-1.5">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                type="button"
-                role="radio"
-                aria-checked={today.mood === n}
-                aria-label={`${n} of 5`}
-                onClick={() => void send({ type: "setMood", value: n })}
-                className={`h-11 rounded-field font-display text-lg font-semibold transition-colors ${today.mood === n ? "bg-deep text-white" : "bg-surface text-ink"}`}
-              >
-                {n}
-              </button>
-            ))}
-          </div>
-          <div className="flex justify-between text-[11px] font-bold text-ink-2">
-            <span>Drained</span>
-            <span>Full of energy</span>
-          </div>
-        </section>
+        <MoodCheckins
+          today={today}
+          yesterday={history.find((d) => d.date === dayKeyDaysAgo(new Date(), 1)) ?? null}
+          times={moodTimesOf(settings)}
+        />
       </ScreenBody>
     </>
+  );
+}
+
+const TREND: Record<Trend, { icon: string; text: string }> = {
+  up: { icon: "trending_up", text: "Up from yesterday" },
+  down: { icon: "trending_down", text: "Down from yesterday" },
+  same: { icon: "trending_flat", text: "Same as yesterday" },
+};
+
+// F10: today's 3 check-ins (BR-42, RU-26), average + emoji (RU-28), trend (RU-29), note (BR-45). Replaces BR-36.
+function MoodCheckins({ today, yesterday, times }: { today: DayRecord; yesterday: DayRecord | null; times: string[] }) {
+  const [now, setNow] = useState(Date.now());
+  const [picking, setPicking] = useState<number | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, []);
+
+  const entries = checkinsOf(today);
+  const avg = moodAverage(entries);
+  const trend = moodTrend(avg, yesterday ? moodAverage(checkinsOf(yesterday)) : null);
+
+  const rate = async (index: number, rating: number) => {
+    const reply = await send({ type: "rateMood", index, rating });
+    setPicking(null);
+    setProblem(reply?.ok ? null : "Couldn't save the rating. Try reloading DailyReminder in chrome://extensions.");
+  };
+
+  return (
+    <section
+      aria-labelledby="mood-title"
+      className="flex flex-col gap-2.5 rounded-card p-3.5"
+      style={{ background: "linear-gradient(180deg, var(--color-sky-top), var(--color-mood-bottom))" }}
+    >
+      <div className="flex items-baseline gap-2">
+        <h2 id="mood-title" className="flex-1 font-display text-base font-semibold">Mood check-ins</h2>
+        {avg !== null ? (
+          <span className="font-display text-base font-semibold">
+            {avg.toFixed(1)} <span aria-hidden="true">{nearestEmoji(avg)}</span>
+            <span className="sr-only"> average today</span>
+          </span>
+        ) : (
+          <span className="text-xs font-bold text-ink-2">No ratings yet</span>
+        )}
+      </div>
+      {trend && (
+        <p className="-mt-1.5 flex items-center gap-1 text-xs font-bold text-deep">
+          <Icon name={TREND[trend].icon} className="text-[18px]" />
+          {TREND[trend].text}
+        </p>
+      )}
+
+      <ul className="grid grid-cols-3 gap-1.5">
+        {entries.map((e, i) => {
+          const state = checkpointState(e, i, times, now);
+          return (
+            <li key={times[i]} className="flex flex-col items-center gap-1 rounded-field bg-surface px-2 py-2 text-center">
+              <span className="text-[11px] font-bold text-muted">{times[i]}</span>
+              {state === "rated" && e.rating !== null && (
+                <span className="text-2xl leading-none" aria-label={`Rated ${e.rating} of 5`}>{MOOD_EMOJI[e.rating - 1]}</span>
+              )}
+              {state === "skipped" && <span className="text-xs font-extrabold text-subtle">Skipped</span>}
+              {state === "upcoming" && <span className="text-xs font-extrabold text-subtle">Not yet</span>}
+              {state === "open" && (
+                <button
+                  type="button"
+                  onClick={() => setPicking(picking === i ? null : i)}
+                  aria-expanded={picking === i}
+                  className="rounded-pill bg-sky px-3 py-1 text-xs font-extrabold text-on-sky"
+                >
+                  Rate
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {picking !== null && <MoodPicker label={`Your mood for ${times[picking]}`} onPick={(r) => void rate(picking, r)} />}
+      {problem && <p role="alert" className="text-xs font-bold text-error">{problem}</p>}
+      <p className="text-[11px] leading-snug text-ink-2">{MOOD_NOTE}</p>
+    </section>
   );
 }

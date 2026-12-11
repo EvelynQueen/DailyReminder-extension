@@ -1,28 +1,39 @@
 import { callModel, testKey } from "./aiClient";
 import { AI_DAILY_CAP, buildNoteContext, getNote, type NoteRequest } from "../lib/aiNote";
 import { readApiKey, type KeyTestResult } from "../lib/apiKey";
-import { rollDay, tasksDoneOn, isValidMood } from "../lib/day";
+import { rollDay, tasksDoneOn } from "../lib/day";
+import {
+  applyRating,
+  checkinsOf,
+  checkpointAt,
+  checkpointDeadline,
+  checkpointState,
+  closeDayCheckins,
+  decideCheckpoint,
+  latestMood,
+} from "../lib/mood";
 import { isQuiet, quietEndsAt } from "../lib/quietHours";
 import { canShowQuote, pickNextQuote } from "../lib/quotes";
 import {
   answerWithManualDrink,
   applyManualDrink,
   applyMissed,
+  applySubtractDrink,
   applySkip,
   applySnooze,
   applySnoozeReturn,
   applyStartBreak,
   recordShown,
 } from "../lib/reminderActions";
-import { DEFAULT_SNOOZE_MIN, RESPONSE_WINDOW_MIN, defaultReminders, formatDuration } from "../lib/reminders";
-import { decideDue, decideSnoozeReturn, restartWaterCycles } from "../lib/scheduler";
-import { defaultSettings, languageFromChrome } from "../lib/settings";
+import { DEFAULT_SNOOZE_MIN, MAX_SNOOZES, RESPONSE_WINDOW_MIN, defaultReminders, formatDuration } from "../lib/reminders";
+import { amountPerWaterReminder, decideDue, decideSnoozeReturn, restartWaterCycles } from "../lib/scheduler";
+import { defaultSettings, languageFromChrome, moodTimesOf } from "../lib/settings";
 import { getItem, setItem } from "../lib/storage";
 import { isOverEstimate, isRunning, nextBreakSuggestionAt } from "../lib/tasks";
-import { MINUTE_MS, newId, nextMidnight } from "../lib/time";
+import { MINUTE_MS, dayKey, newId, nextMidnight } from "../lib/time";
 import { isValidDrinkAmount } from "../lib/water";
 import type { LogWaterReply, NoteReply } from "../lib/messages";
-import type { DayRecord, MilestoneId, Occurrence, ReminderKind, ScheduleEntry, Settings } from "../lib/types";
+import type { DayRecord, MilestoneId, MoodNotifState, Occurrence, ReminderKind, ScheduleEntry, Settings } from "../lib/types";
 
 const MISSED_MS = RESPONSE_WINDOW_MIN * MINUTE_MS; // RU-03 (Q9: 5 minutes)
 const OLD_OCCURRENCE_MS = 12 * 60 * MINUTE_MS;
@@ -58,7 +69,9 @@ async function setAlarm(name: string, when: number): Promise<void> {
 
 // RU-15: roll over to a new day at 00:00 local time; keep the past day's summary.
 async function ensureToday(now = Date.now()): Promise<DayRecord> {
-  const [today, history, settings, tasks] = await Promise.all([getItem("today"), getItem("history"), loadSettings(), loadTasks()]);
+  const [stored, history, settings, tasks] = await Promise.all([getItem("today"), getItem("history"), loadSettings(), loadTasks()]);
+  // RU-26: when a day ends, its unrated mood check-ins are stored as skipped (never 0).
+  const today = stored && stored.date !== dayKey(new Date(now)) ? { ...stored, moodCheckins: closeDayCheckins(checkinsOf(stored)) } : stored;
   const r = rollDay(today ?? null, history ?? [], new Date(now), settings.water.goalMl, (d) => tasksDoneOn(tasks, d));
   if (r.rolled) {
     await setItem("today", r.today);
@@ -136,6 +149,19 @@ export async function syncAll(restartPastDue: boolean): Promise<void> {
     await setAlarm("quote", last === null ? now + period : last + period);
   }
 
+  // BR-42 / RU-27: today's mood check-in times, plus snoozed check-ins coming back.
+  const moodTimes = moodTimesOf(settings);
+  const moodState = await loadMoodNotif(now);
+  for (let i = 0; i < 3; i++) {
+    const back = moodState.returnAt[i];
+    const at = back !== null && back > now ? back : checkpointAt(now, moodTimes[i]);
+    if (at > now) {
+      keep.add(`mood:${i}`);
+      await setAlarm(`mood:${i}`, at);
+    }
+    keep.add(`mood-close:${i}`); // RU-27: auto-close timer of a check-in notification on screen
+  }
+
   // RU-15: midnight reset.
   keep.add("midnight");
   await setAlarm("midnight", nextMidnight(now));
@@ -180,6 +206,8 @@ export async function handleAlarm(name: string): Promise<void> {
   if (kind === "snooze") return handleSnoozeReturn(id);
   if (kind === "missed") return handleMissed(id);
   if (kind === "task") return handleTask(id);
+  if (kind === "mood") return handleMoodAlarm(Number(id));
+  if (kind === "mood-close") return void (await chrome.notifications.clear(`mood:${id}`)); // RU-27 / RU-03: closes, still rateable
 }
 
 // F1 + RU-05 + RU-06 + RU-20: a reminder's cycle came due.
@@ -305,8 +333,19 @@ export async function handleStartBreak(occId: string): Promise<void> {
   const occs = await loadOccurrences();
   const occ = occs[occId];
   if (!occ) return;
-  const [settings, today] = await Promise.all([loadSettings(), ensureToday()]);
-  const res = applyStartBreak(today, occ, settings.water);
+  const [settings, today, reminders, schedule] = await Promise.all([loadSettings(), ensureToday(), loadReminders(), getItem("schedule")]);
+  // BR-40 / RU-24: a water reminder adds the calculated amount (this reminder counts as one of those left).
+  const perReminder = amountPerWaterReminder({
+    now: Date.now(),
+    reminders,
+    schedule: schedule ?? {},
+    quietWindows: settings.quietWindows,
+    waitingCount: Object.values(occs).filter((o) => o.kind === "water" && (o.status === "pending" || o.status === "snoozed")).length,
+    goalMl: today.goalMl,
+    totalMl: today.waterMl,
+    perDrinkMl: settings.water.perDrinkMl,
+  });
+  const res = applyStartBreak(today, occ, { ...settings.water, perDrinkMl: perReminder });
   if (!res) return;
   await setItem("today", res.day);
   await setItem("occurrences", { ...occs, [occId]: res.occ });
@@ -377,6 +416,7 @@ async function prepareNoteRequest(
     milestone,
     now: new Date(now),
     language: settings.language,
+    mood: latestMood(checkinsOf(today)), // BR-44: today's latest rating only (number 1-5)
   });
   return { ctx, kind, apiKey, keyStatus: status, aiCallsToday: calls, quiet, userCheer: settings.water.cheerMessage };
 }
@@ -442,6 +482,22 @@ export async function handleLogWater(amountMl: number): Promise<LogWaterReply> {
   return { ok: true, note: prep ? await finishNote(prep) : null };
 }
 
+// BR-38 / BR-39 / RU-25: subtract water by hand. Only the total changes (never below 0), and the water
+// cycle restarts (RU-23). The amount per reminder is recalculated from the new total (RU-24, BR-40).
+export async function handleSubtractWater(amountMl: number): Promise<{ ok: boolean }> {
+  if (!isValidDrinkAmount(amountMl)) return { ok: false };
+  await serial(async () => {
+    const now = Date.now();
+    const [reminders, schedule] = await Promise.all([loadReminders(), getItem("schedule")]);
+    const today = await ensureToday(now);
+    await setItem("today", applySubtractDrink(today, amountMl));
+    const next = restartWaterCycles(reminders, schedule ?? {}, now);
+    await setItem("schedule", next);
+    for (const r of reminders) if (r.kind === "water" && r.enabled) await setAlarm(`due:${r.id}`, next[r.id].nextDueAt);
+  });
+  return { ok: true };
+}
+
 // BR-32: test the saved key.
 export async function handleTestKey(): Promise<KeyTestResult> {
   const key = await readApiKey();
@@ -452,10 +508,84 @@ export async function handleTestKey(): Promise<KeyTestResult> {
 }
 
 // New requirement (Q26b): 1-5 mood check for today.
-export async function handleSetMood(value: number): Promise<boolean> {
-  if (!isValidMood(value)) return false;
-  const today = await ensureToday();
-  await setItem("today", { ...today, mood: value });
+// ---------- F10 mood check-ins (BR-41 to BR-46, RU-26 to RU-29) ----------
+
+async function loadMoodNotif(now: number): Promise<MoodNotifState> {
+  const date = dayKey(new Date(now));
+  const s = await getItem("moodNotif");
+  return s && s.date === date ? s : { date, snoozes: [0, 0, 0], returnAt: [null, null, null] };
+}
+
+// BR-42 / RU-27: a check-in comes due (at its time, after a snooze, or when quiet hours end).
+async function handleMoodAlarm(index: number): Promise<void> {
+  if (!(index >= 0 && index <= 2)) return;
+  const now = Date.now();
+  const [settings, today] = await Promise.all([loadSettings(), ensureToday(now)]);
+  const times = moodTimesOf(settings);
+  if (checkpointState(checkinsOf(today)[index], index, times, now) !== "open") return;
+  const deadline = checkpointDeadline(index, times, now);
+  const d = decideCheckpoint(deadline, quietEndsAt(now, settings.quietWindows), tourOpen());
+  const state = await loadMoodNotif(now);
+  if (d.kind === "later") {
+    state.returnAt[index] = d.at;
+    await setItem("moodNotif", state);
+    await setAlarm(`mood:${index}`, d.at);
+    return;
+  }
+  if (d.kind === "none") return;
+  state.returnAt[index] = null;
+  await setItem("moodNotif", state);
+  // BR-42: Chrome allows 2 buttons: "Rate mood" opens the emoji window, "Snooze".
+  await chrome.notifications.create(`mood:${index}`, {
+    type: "basic",
+    iconUrl: icon(),
+    title: "Mood check-in",
+    message: "How are you feeling right now?",
+    buttons: [{ title: "Rate mood" }, { title: "Snooze" }],
+    requireInteraction: true,
+    priority: 1,
+  });
+  await setAlarm(`mood-close:${index}`, now + MISSED_MS); // RU-27 / RU-03: closes after 5 min, still rateable
+}
+
+/** "mood:1" -> 1, or null for other notifications. */
+export function moodIndexFromNotification(notifId: string): number | null {
+  if (!notifId.startsWith("mood:")) return null;
+  const i = Number(notifId.slice(5));
+  return i >= 0 && i <= 2 ? i : null;
+}
+
+// BR-42: "Rate mood" opens the small emoji window.
+export async function handleMoodRateButton(index: number): Promise<void> {
+  await chrome.notifications.clear(`mood:${index}`);
+  await chrome.alarms.clear(`mood-close:${index}`);
+  await chrome.windows.create({ url: chrome.runtime.getURL(`mood.html?i=${index}`), type: "popup", width: 380, height: 440, focused: true });
+}
+
+// RU-27 / RU-02: 1st snooze returns after 5 min; the 2nd snooze only closes the notification
+// (the check-in can still be rated until its deadline, RU-26).
+export async function handleMoodSnooze(index: number): Promise<void> {
+  const now = Date.now();
+  const state = await loadMoodNotif(now);
+  state.snoozes[index] += 1;
+  await chrome.notifications.clear(`mood:${index}`);
+  await chrome.alarms.clear(`mood-close:${index}`);
+  if (state.snoozes[index] < MAX_SNOOZES) {
+    state.returnAt[index] = now + DEFAULT_SNOOZE_MIN * MINUTE_MS;
+    await setAlarm(`mood:${index}`, state.returnAt[index] as number);
+  }
+  await setItem("moodNotif", state);
+}
+
+// RU-26: save a rating 1-5 for an open check-in (from the emoji window or the Summary screen).
+export async function handleRateMood(index: number, rating: number): Promise<boolean> {
+  const now = Date.now();
+  const [settings, today] = await Promise.all([loadSettings(), ensureToday(now)]);
+  const next = applyRating(checkinsOf(today), index, rating, now, moodTimesOf(settings));
+  if (!next) return false;
+  await setItem("today", { ...today, moodCheckins: next });
+  await chrome.notifications.clear(`mood:${index}`);
+  await chrome.alarms.clear(`mood-close:${index}`);
   return true;
 }
 

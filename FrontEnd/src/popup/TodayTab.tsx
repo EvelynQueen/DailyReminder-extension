@@ -4,6 +4,7 @@ import { newDay } from "../lib/day";
 import { greeting } from "../lib/greeting";
 import { send, type NoteReply } from "../lib/messages";
 import { defaultSettings } from "../lib/settings";
+import { amountPerWaterReminder } from "../lib/scheduler";
 import { dayKey } from "../lib/time";
 import { MILESTONES, formatMl, isValidDrinkAmount } from "../lib/water";
 import type { MilestoneId } from "../lib/types";
@@ -50,6 +51,34 @@ export function TodayTab({ onOpenSettings }: { onOpenSettings: () => void }) {
     setCheer(reply.note?.note.text ? reply.note : null);
   };
 
+  // BR-38 / BR-39 / RU-25: subtract water by hand (never below 0; the water cycle restarts, RU-23).
+  const subtractWater = async (amountMl: number) => {
+    if (!isValidDrinkAmount(amountMl)) return setProblems(["Type a whole number of ml, more than 0."]);
+    setProblems([]);
+    setBusy(true);
+    const reply = await send({ type: "subtractWater", amountMl });
+    setBusy(false);
+    if (!reply?.ok) return setProblems(["Couldn't subtract the water. Try reloading DailyReminder in chrome://extensions."]);
+    setAdded(`Subtracted ${formatMl(amountMl)}.`);
+    setOther("");
+  };
+
+  // BR-40 / RU-24: what the next water reminder will add, recalculated whenever the total or schedule changes.
+  const [reminders] = useStored("reminders", []);
+  const [schedule] = useStored("schedule", {});
+  const [occurrences] = useStored("occurrences", {});
+  const waterOn = reminders.some((r) => r.kind === "water" && r.enabled);
+  const perReminder = amountPerWaterReminder({
+    now: Date.now(),
+    reminders,
+    schedule,
+    quietWindows: settings.quietWindows,
+    waitingCount: Object.values(occurrences).filter((o) => o.kind === "water" && (o.status === "pending" || o.status === "snoozed")).length,
+    goalMl: today.goalMl,
+    totalMl: today.waterMl,
+    perDrinkMl: settings.water.perDrinkMl,
+  });
+
   return (
     <>
       <header className="flex items-center gap-2.5 px-[var(--gutter)] pb-1 pt-4">
@@ -95,16 +124,28 @@ export function TodayTab({ onOpenSettings }: { onOpenSettings: () => void }) {
                   <span className="text-sm font-bold text-ink-2">/ {formatMl(today.goalMl)}</span>
                 </p>
               </div>
-              {/* BR-37: one tap adds the amount per drink (design 1a). */}
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void logWater(settings.water.perDrinkMl)}
-                aria-label={`Add ${formatMl(settings.water.perDrinkMl)} of water`}
-                className="flex h-10 shrink-0 items-center gap-1 rounded-pill bg-surface px-3.5 text-sm font-extrabold text-ink shadow-float active:scale-95 disabled:opacity-60"
-              >
-                <Icon name="water_drop" fill className="text-[18px] text-ocean" />+{settings.water.perDrinkMl} ml
-              </button>
+              <div className="flex shrink-0 flex-col items-end gap-1.5">
+                {/* BR-37: one tap adds the amount per drink (design 1a). */}
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void logWater(settings.water.perDrinkMl)}
+                  aria-label={`Add ${formatMl(settings.water.perDrinkMl)} of water`}
+                  className="flex h-10 items-center gap-1 rounded-pill bg-surface px-3.5 text-sm font-extrabold text-ink shadow-float active:scale-95 disabled:opacity-60"
+                >
+                  <Icon name="water_drop" fill className="text-[18px] text-ocean" />+{settings.water.perDrinkMl} ml
+                </button>
+                {/* BR-38: one tap subtracts the amount per drink. */}
+                <button
+                  type="button"
+                  disabled={busy || today.waterMl === 0}
+                  onClick={() => void subtractWater(settings.water.perDrinkMl)}
+                  aria-label={`Subtract ${formatMl(settings.water.perDrinkMl)} of water`}
+                  className="flex h-8 items-center rounded-pill bg-white/70 px-3 text-xs font-extrabold text-deep active:scale-95 disabled:opacity-50"
+                >
+                  −{settings.water.perDrinkMl} ml
+                </button>
+              </div>
             </div>
             <div className="flex-1" />
             {/* BR-10: milestones 1/4, 1/3, 1/2 and the goal. */}
@@ -147,10 +188,21 @@ export function TodayTab({ onOpenSettings }: { onOpenSettings: () => void }) {
             onChange={(e) => setOther(e.target.value)}
           />
           <span className="text-[13px] font-bold text-ink-2">ml</span>
-          <Button type="submit" variant="secondary" className="ml-auto h-9" disabled={busy || other.trim() === ""}>
+          <Button type="submit" variant="secondary" className="ml-auto h-9 px-3" disabled={busy || other.trim() === ""}>
             Add
           </Button>
+          {/* BR-38: subtract a typed amount. */}
+          <Button variant="secondary" className="h-9 px-3" disabled={busy || other.trim() === "" || today.waterMl === 0} onClick={() => void subtractWater(Number(other))}>
+            Subtract
+          </Button>
         </form>
+        {/* BR-40 / RU-24: amount the next water reminder will add. */}
+        {waterOn && (
+          <p className="-mt-1.5 flex items-center gap-1.5 text-[13px] text-ink-2">
+            <Icon name="water_drop" fill className="text-[16px] text-ocean" />
+            Next water reminder: about <span className="font-extrabold text-ink">{formatMl(perReminder)}</span>
+          </p>
+        )}
         <Problems items={problems} />
         <p className="sr-only" aria-live="polite">{added}</p>
 

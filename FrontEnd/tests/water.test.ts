@@ -2,12 +2,17 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_GOAL_ML,
   DEFAULT_PER_DRINK_ML,
+  REMINDER_AMOUNT_MAX_ML,
+  REMINDER_AMOUNT_MIN_ML,
   WATER_DISCLAIMER,
+  amountPerReminder,
   addDrink,
   isValidDrinkAmount,
   isValidWeight,
   nextMilestone,
   recommendGoal,
+  remainingMl,
+  subtractDrink,
   validateWaterSettings,
 } from "../src/lib/water";
 import type { MilestoneId } from "../src/lib/types";
@@ -74,5 +79,36 @@ describe("BR-37 typed water amount", () => {
     expect(isValidDrinkAmount(0)).toBe(false);
     expect(isValidDrinkAmount(-100)).toBe(false);
     expect(isValidDrinkAmount(12.5)).toBe(false);
+  });
+});
+
+describe("F9 amount per water reminder and subtracting", () => {
+  it("BR-39 subtracting never takes the total below 0", () => {
+    expect(subtractDrink(500, 250)).toBe(250);
+    expect(subtractDrink(100, 250)).toBe(0);
+    expect(subtractDrink(0, 250)).toBe(0);
+  });
+
+  it("RU-24 remaining ml = goal − total, never below 0", () => {
+    expect(remainingMl(2000, 750)).toBe(1250);
+    expect(remainingMl(2000, 2500)).toBe(0);
+  });
+
+  it("RU-24 amount = remaining ÷ reminders left, rounded to the nearest 10 ml", () => {
+    expect(amountPerReminder(1250, 6, 250)).toBe(210); // 208.33 -> 210
+    expect(amountPerReminder(1000, 4, 250)).toBe(250);
+    expect(amountPerReminder(1300, 4, 250)).toBe(330); // 325 -> 330
+  });
+
+  it("RU-24 amount is kept between 100 ml and 500 ml", () => {
+    expect(REMINDER_AMOUNT_MIN_ML).toBe(100);
+    expect(REMINDER_AMOUNT_MAX_ML).toBe(500);
+    expect(amountPerReminder(1800, 2, 250)).toBe(500); // 900 -> 500
+    expect(amountPerReminder(200, 5, 250)).toBe(100); // 40 -> 100
+  });
+
+  it("RU-24 falls back to the amount-per-drink setting when no reminders are left or the goal is reached", () => {
+    expect(amountPerReminder(1000, 0, 250)).toBe(250);
+    expect(amountPerReminder(0, 5, 300)).toBe(300);
   });
 });

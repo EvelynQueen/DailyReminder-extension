@@ -1,5 +1,5 @@
 import { MAX_SNOOZES } from "./reminders";
-import { addDrink, nextMilestone } from "./water";
+import { addDrink, nextMilestone, subtractDrink } from "./water";
 import type { DayRecord, MilestoneId, Occurrence, WaterSettings } from "./types";
 
 // Pure state changes for BR-04 / BR-05 and rules RU-01 to RU-04.
@@ -50,6 +50,12 @@ export function applyManualDrink(day: DayRecord, amountMl: number): { day: DayRe
   const after = addDrink(day.waterMl, amountMl);
   const m = nextMilestone(day.waterMl, after, day.goalMl, day.milestonesShown);
   return { day: { ...day, waterMl: after, milestonesShown: [...day.milestonesShown, ...m.crossed] }, milestone: m.milestone };
+}
+
+// BR-38 / BR-39 / RU-25: subtract water by hand. Only the total changes (never below 0);
+// Done / Snoozed / Skipped / Missed and the milestones already shown today stay as they are.
+export function applySubtractDrink(day: DayRecord, amountMl: number): DayRecord {
+  return { ...day, waterMl: subtractDrink(day.waterMl, amountMl) };
 }
 
 // RU-23: a manual drink answers a water reminder that is waiting (on screen or snoozed): it is recorded as Done

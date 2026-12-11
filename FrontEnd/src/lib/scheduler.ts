@@ -1,6 +1,7 @@
 import { decideSlot, recentSlots } from "./rateLimit";
-import { isQuiet, quietEndsAt } from "./quietHours";
-import { MINUTE_MS } from "./time";
+import { isQuiet, nextQuietStartToday, quietEndsAt } from "./quietHours";
+import { MINUTE_MS, nextMidnight } from "./time";
+import { amountPerReminder, remainingMl } from "./water";
 import type { QuietWindow, Reminder, ScheduleEntry } from "./types";
 
 export type DueDecision =
@@ -44,6 +45,38 @@ export function restartWaterCycles(reminders: Reminder[], schedule: Record<strin
     if (r.kind === "water" && r.enabled) next[r.id] = { nextDueAt: now + r.cycleMin * MINUTE_MS, cycleMin: r.cycleMin };
   }
   return next;
+}
+
+export interface WaterAmountInput {
+  now: number;
+  reminders: Reminder[];
+  schedule: Record<string, ScheduleEntry>;
+  quietWindows: QuietWindow[];
+  /** Water reminders on screen or snoozed right now; each counts as one reminder left. */
+  waitingCount: number;
+}
+
+// RU-24: water reminders left today = due times of each enabled water reminder from its next due time
+// until the next quiet-hours window starts today (or midnight), by the plain cycle (RU-05 delays ignored),
+// plus any water reminder waiting for an answer.
+export function waterRemindersLeft(input: WaterAmountInput): number {
+  const { now, reminders, schedule, quietWindows, waitingCount } = input;
+  if (isQuiet(new Date(now), quietWindows)) return waitingCount;
+  const end = nextQuietStartToday(new Date(now), quietWindows) ?? nextMidnight(now);
+  let count = waitingCount;
+  for (const r of reminders) {
+    const entry = schedule[r.id];
+    if (r.kind !== "water" || !r.enabled || !entry) continue;
+    const cycleMs = r.cycleMin * MINUTE_MS;
+    if (cycleMs <= 0) continue;
+    for (let t = entry.nextDueAt; t < end; t += cycleMs) count++;
+  }
+  return count;
+}
+
+// RU-24 / BR-40: the amount the next water reminder adds, from today's total and the reminders left.
+export function amountPerWaterReminder(input: WaterAmountInput & { goalMl: number; totalMl: number; perDrinkMl: number }): number {
+  return amountPerReminder(remainingMl(input.goalMl, input.totalMl), waterRemindersLeft(input), input.perDrinkMl);
 }
 
 // A snoozed reminder coming back (RU-02). It is the same reminder, so it does not take a new RU-05 slot.

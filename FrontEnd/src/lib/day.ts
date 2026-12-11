@@ -5,7 +5,7 @@ import type { DayRecord, Task } from "./types";
 export const HISTORY_DAYS = 7;
 
 export function newDay(date: string, goalMl: number): DayRecord {
-  return { date, waterMl: 0, goalMl, done: 0, snoozed: 0, skipped: 0, missed: 0, byReminder: {}, milestonesShown: [], aiCalls: 0, mood: null, tasksDone: 0 };
+  return { date, waterMl: 0, goalMl, done: 0, snoozed: 0, skipped: 0, missed: 0, byReminder: {}, milestonesShown: [], aiCalls: 0, tasksDone: 0, moodCheckins: [0, 1, 2].map(() => ({ rating: null, ratedAt: null, skipped: false })) };
 }
 
 /** RU-15: drops anything older than the 7-day view, and today itself. Sorted oldest first. */
@@ -45,7 +45,7 @@ export function tasksDoneOn(tasks: Task[], date: string): number {
   return tasks.filter((t) => t.doneAt !== null && dayKey(new Date(t.doneAt)) === date).length;
 }
 
-// New requirement (Q26b, for OBJ-4): end-of-day mood or energy, 1 to 5.
+// RU-26: a mood rating is a whole number from 1 to 5.
 export function isValidMood(value: number): boolean {
   return Number.isInteger(value) && value >= 1 && value <= 5;
 }

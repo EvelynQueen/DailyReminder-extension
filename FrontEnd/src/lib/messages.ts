@@ -5,9 +5,10 @@ import type { NoteResult } from "./aiNote";
 export type Request =
   | { type: "getNote"; occurrenceId: string }
   | { type: "testKey" }
-  | { type: "setMood"; value: number }
+  | { type: "rateMood"; index: number; rating: number }
   | { type: "tourEnded" }
-  | { type: "logWater"; amountMl: number };
+  | { type: "logWater"; amountMl: number }
+  | { type: "subtractWater"; amountMl: number };
 
 export interface NoteReply {
   note: NoteResult;

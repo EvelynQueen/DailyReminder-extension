@@ -59,6 +59,8 @@ export interface Settings {
   quietWindows: QuietWindow[];
   water: WaterSettings;
   quotePeriodMin: number;
+  /** BR-41: the 3 mood check-in times (missing in settings saved before v0.4). */
+  moodTimes?: [string, string, string];
 }
 
 export type MilestoneId = "quarter" | "third" | "half" | "goal";
@@ -80,8 +82,23 @@ export interface DayRecord {
   byReminder: Record<string, ReminderStat>;
   milestonesShown: MilestoneId[];
   aiCalls: number;
-  mood: number | null;
   tasksDone: number;
+  /** BR-41 / RU-26: the 3 mood check-ins (missing in days saved before v0.4). Replaces the old end-of-day mood (BR-36). */
+  moodCheckins?: MoodEntry[];
+}
+
+/** RU-26: one mood check-in. rating null and skipped false = not rated yet. */
+export interface MoodEntry {
+  rating: number | null;
+  ratedAt: number | null;
+  skipped: boolean;
+}
+
+/** RU-27: snoozes and re-show times of today's mood check-in notifications. */
+export interface MoodNotifState {
+  date: string;
+  snoozes: number[];
+  returnAt: (number | null)[];
 }
 
 export type EstimateUnit = "min" | "h" | "d";
@@ -96,6 +113,8 @@ export interface Task {
   important: boolean;
   startedAt: number | null;
   doneAt: number | null;
+  /** BR-48: optional due date, date only ("YYYY-MM-DD"). Missing in tasks saved before v0.4. */
+  dueDate?: string | null;
 }
 
 export interface Quote {

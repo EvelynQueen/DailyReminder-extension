@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerWithManualDrink, applyManualDrink, applyMissed, applySkip, applySnooze, applySnoozeReturn, applyStartBreak, recordShown } from "../src/lib/reminderActions";
+import { answerWithManualDrink, applyManualDrink, applyMissed, applySubtractDrink, applySkip, applySnooze, applySnoozeReturn, applyStartBreak, recordShown } from "../src/lib/reminderActions";
 import { DEFAULT_SNOOZE_MIN, MAX_SNOOZES, RESPONSE_WINDOW_MIN, defaultReminders, newCustomReminder, validateReminder } from "../src/lib/reminders";
 import { newDay } from "../src/lib/day";
 import { defaultWaterSettings } from "../src/lib/water";
@@ -135,5 +135,27 @@ describe("BR-37 / RU-23 manual drink", () => {
 
   it("RU-23 a manual drink never answers a non-water reminder", () => {
     expect(answerWithManualDrink(day(), occ("stand"), 250, water)).toBeNull();
+  });
+});
+
+describe("F9 subtracting water (BR-38, RU-25)", () => {
+  it("RU-25 subtracting changes only the water total; Done and other counts stay", () => {
+    const start = { ...day(), waterMl: 750, done: 3, snoozed: 1, skipped: 1, missed: 1 };
+    const res = applySubtractDrink(start, 250);
+    expect(res.waterMl).toBe(500);
+    expect([res.done, res.snoozed, res.skipped, res.missed]).toEqual([3, 1, 1, 1]);
+  });
+
+  it("BR-39 / BR-38 subtracting more than the total stops at 0", () => {
+    expect(applySubtractDrink({ ...day(), waterMl: 100 }, 250).waterMl).toBe(0);
+  });
+
+  it("RU-25 a milestone note already shown today is not shown again after subtracting and adding back", () => {
+    const reached = applyManualDrink(day(), 1000); // reaches 1/4, 1/3 and 1/2
+    expect(reached.milestone).toBe("half");
+    const down = applySubtractDrink(reached.day, 600); // back to 400 ml
+    expect(down.milestonesShown).toEqual(reached.day.milestonesShown);
+    const upAgain = applyManualDrink(down, 600); // 1,000 ml again
+    expect(upAgain.milestone).toBeNull();
   });
 });

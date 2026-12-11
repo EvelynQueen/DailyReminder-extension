@@ -16,6 +16,7 @@ export default defineConfig({
       input: {
         popup: "index.html",
         break: "break.html",
+        mood: "mood.html", // BR-42: mood check-in window
         background: "src/background/index.ts",
       },
       output: {

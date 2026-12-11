@@ -1,5 +1,17 @@
 import { useEffect, useState } from "react";
-import { QUADRANT_LABEL, elapsedMs, estimateMinutes, groupByQuadrant, isOverEstimate, isRunning, validateTask, type Quadrant } from "../lib/tasks";
+import {
+  QUADRANT_LABEL,
+  QUICK_WIN_MAX_MIN,
+  elapsedMs,
+  estimateMinutes,
+  groupByQuadrant,
+  isOverEstimate,
+  isQuickWin,
+  isRunning,
+  isValidDueDate,
+  validateTask,
+  type Quadrant,
+} from "../lib/tasks";
 import { MINUTE_MS, newId } from "../lib/time";
 import type { EstimateUnit, Task } from "../lib/types";
 import { Button, Icon, Problems, ScreenBody, ScreenHeader, Section, inputClass } from "./ui";
@@ -16,13 +28,17 @@ const BOX_STYLE: Record<Quadrant, { box: string; sub: string; ring: string; hint
   Q4: { box: "bg-q4", sub: "text-muted", ring: "border-q4-ring", hint: "Neither" },
 };
 
+/** BR-48: "2026-12-14" -> "Dec 14". */
+const formatDue = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+
 const clock = (ms: number) => {
   const mins = Math.floor(ms / MINUTE_MS);
   return `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, "0")}`;
 };
 
 // Design 1d "Tasks": add a task with an estimate (BR-20), urgent / important flags (BR-21, RU-10),
-// Start timer and break suggestion (BR-22, RU-13), mark done (BR-23). Four quadrant boxes (RU-10).
+// Start timer and break suggestion (BR-22, RU-13), mark done (BR-23). Four quadrant boxes (RU-10),
+// sorted inside each box (BR-49, RU-30), with due dates (BR-48) and "Quick win" labels (BR-50, RU-31).
 export function TasksTab() {
   const [tasks, saveTasks] = useStored("tasks", []);
   const [adding, setAdding] = useState(false);
@@ -82,6 +98,19 @@ export function TasksTab() {
                     <span className="min-w-0 flex-1 break-words">
                       {t.title}
                       {isRunning(t) && <Icon name="timer" fill className={`ml-1 align-[-2px] text-[14px] ${s.sub}`} />}
+                      {(isQuickWin(t) || t.dueDate) && (
+                        <span className="mt-0.5 flex flex-wrap items-center gap-1">
+                          {/* BR-50 / RU-31 */}
+                          {isQuickWin(t) && (
+                            <span className="inline-flex items-center gap-0.5 rounded-pill bg-good-bg px-1.5 py-px text-[10px] font-extrabold text-good-strong">
+                              <Icon name="bolt" fill className="text-[12px]" />
+                              Quick win
+                            </span>
+                          )}
+                          {/* BR-48 */}
+                          {t.dueDate && <span className={`text-[10px] font-bold ${s.sub}`}>Due {formatDue(t.dueDate)}</span>}
+                        </span>
+                      )}
                     </span>
                     {t.startedAt === null && (
                       <button
@@ -142,16 +171,19 @@ function AddTask({ onAdd }: { onAdd: (t: Task) => void }) {
   const [unit, setUnit] = useState<EstimateUnit>("min");
   const [urgent, setUrgent] = useState(false);
   const [important, setImportant] = useState(false);
+  const [due, setDue] = useState("");
   const [problems, setProblems] = useState<string[]>([]);
 
   const submit = () => {
     const p = validateTask(title, value);
+    if (!isValidDueDate(due)) p.push("Pick a real date, or leave the due date empty.");
     setProblems(p);
     if (p.length) return;
-    onAdd({ id: newId(), title: title.trim(), estimateValue: value, estimateUnit: unit, urgent, important, startedAt: null, doneAt: null });
+    onAdd({ id: newId(), title: title.trim(), estimateValue: value, estimateUnit: unit, urgent, important, startedAt: null, doneAt: null, dueDate: due || null });
     setTitle("");
     setUrgent(false);
     setImportant(false);
+    setDue("");
   };
 
   const chip = (on: boolean) => `cursor-pointer rounded-pill px-3 py-1.5 text-xs font-extrabold ${on ? "bg-deep text-white" : "bg-tint text-deep"}`;
@@ -172,8 +204,16 @@ function AddTask({ onAdd }: { onAdd: (t: Task) => void }) {
             <option value="d">days</option>
           </select>
         </div>
-        <p className="text-xs text-muted">= {estimateMinutes(value || 0, unit)} min (1 day = 8 working hours)</p>
+        <p className="text-xs text-muted">
+          = {estimateMinutes(value || 0, unit)} min (1 day = 8 working hours)
+          {estimateMinutes(value || 0, unit) > 0 && estimateMinutes(value || 0, unit) <= QUICK_WIN_MAX_MIN && " · Quick win"}
+        </p>
       </div>
+      {/* BR-48: optional due date, date only. */}
+      <label className="flex flex-col gap-1 text-xs font-bold text-muted">
+        Due date (optional)
+        <input type="date" className={inputClass} value={due} onChange={(e) => setDue(e.target.value)} />
+      </label>
       <div className="flex gap-2">
         <label className={chip(urgent)}>
           <input type="checkbox" className="sr-only" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} /> Urgent

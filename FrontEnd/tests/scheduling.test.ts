@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MAX_PER_WINDOW, MERGE_MS, WINDOW_MS, decideSlot } from "../src/lib/rateLimit";
-import { decideDue, decideSnoozeReturn, restartWaterCycles } from "../src/lib/scheduler";
+import { amountPerWaterReminder, decideDue, decideSnoozeReturn, restartWaterCycles, waterRemindersLeft } from "../src/lib/scheduler";
 import { isQuiet, quietEndsAt, validateQuietWindow } from "../src/lib/quietHours";
 import { defaultReminders } from "../src/lib/reminders";
 import type { QuietWindow } from "../src/lib/types";
@@ -123,5 +123,33 @@ describe("RU-23 manual drink restarts the water cycle", () => {
   it("RU-23 a water reminder that is turned off is not scheduled", () => {
     const water = { ...defaultReminders()[0], enabled: false };
     expect(restartWaterCycles([water], {}, t0)).toEqual({});
+  });
+});
+
+describe("RU-24 / BR-40 water reminders left and amount per reminder", () => {
+  const water = { ...defaultReminders()[0], enabled: true }; // every 45 min
+  const at14 = new Date(2026, 11, 11, 14, 0).getTime();
+  const base = { now: at14, reminders: [water], schedule: { water: { nextDueAt: at14 + 45 * M, cycleMin: 45 } }, waitingCount: 0 };
+
+  it("RU-24 counts water reminders until the next quiet hours start today", () => {
+    // due 14:45, 15:30, 16:15, 17:00, 17:45 -> 5 before quiet hours at 18:00
+    expect(waterRemindersLeft({ ...base, quietWindows: [win("18:00", "07:00")] })).toBe(5);
+  });
+
+  it("RU-24 counts until midnight when no quiet hours start later today", () => {
+    // 14:45 ... 23:45 every 45 min -> 13
+    expect(waterRemindersLeft({ ...base, quietWindows: [] })).toBe(13);
+  });
+
+  it("RU-24 a water reminder waiting for an answer counts as one left; a turned-off reminder counts none", () => {
+    expect(waterRemindersLeft({ ...base, quietWindows: [win("18:00", "07:00")], waitingCount: 1 })).toBe(6);
+    expect(waterRemindersLeft({ ...base, reminders: [{ ...water, enabled: false }], quietWindows: [] })).toBe(0);
+  });
+
+  it("BR-40 the amount is recalculated from today's total", () => {
+    const input = { ...base, quietWindows: [win("18:00", "07:00")], goalMl: 2000, perDrinkMl: 250 };
+    expect(amountPerWaterReminder({ ...input, totalMl: 750 })).toBe(250); // 1,250 / 5
+    expect(amountPerWaterReminder({ ...input, totalMl: 1250 })).toBe(150); // 750 / 5 after +500
+    expect(amountPerWaterReminder({ ...input, totalMl: 2000 })).toBe(250); // goal reached -> per-drink
   });
 });

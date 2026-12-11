@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estimateMinutes, groupByQuadrant, isOverEstimate, nextBreakSuggestionAt, quadrant, validateTask } from "../src/lib/tasks";
+import { QUICK_WIN_MAX_MIN, estimateInMinutes, estimateMinutes, groupByQuadrant, isOverEstimate, isQuickWin, isValidDueDate, nextBreakSuggestionAt, quadrant, sortInBox, validateTask } from "../src/lib/tasks";
 import { DEFAULT_QUOTE_PERIOD_MIN, MIN_QUOTE_PERIOD_MIN, canShowQuote, isValidQuotePeriod, pickNextQuote } from "../src/lib/quotes";
 import type { Quote, Task } from "../src/lib/types";
 
@@ -87,5 +87,59 @@ describe("F3 quotes", () => {
     const r = pickNextQuote({ bag: ["x", "b"], lastShownAt: null }, quotes, Math.random);
     expect(r.quote!.id).toBe("b");
     expect(pickNextQuote({ bag: [], lastShownAt: null }, [], Math.random).quote).toBeNull();
+  });
+});
+
+describe("F11 task quick-win sorting", () => {
+  const t = (id: string, over: Partial<Task> = {}): Task => task({ id, title: id, startedAt: null, ...over });
+
+  it("BR-47 estimates in hours and days are converted to minutes (RU-14)", () => {
+    expect(estimateInMinutes(t("a", { estimateValue: 2, estimateUnit: "h" }))).toBe(120);
+    expect(estimateInMinutes(t("b", { estimateValue: 1, estimateUnit: "d" }))).toBe(480);
+    expect(estimateInMinutes(t("c", { estimateValue: 45, estimateUnit: "min" }))).toBe(45);
+  });
+
+  it("BR-48 the due date is optional and must be a real date (date only)", () => {
+    expect(isValidDueDate(null)).toBe(true);
+    expect(isValidDueDate("")).toBe(true);
+    expect(isValidDueDate("2026-12-14")).toBe(true);
+    expect(isValidDueDate("2026-02-30")).toBe(false);
+    expect(isValidDueDate("14/12/2026")).toBe(false);
+  });
+
+  it("RU-30 inside a box: shortest estimate first (in minutes)", () => {
+    const sorted = sortInBox([t("hour", { estimateValue: 1, estimateUnit: "h" }), t("ten", { estimateValue: 10 }), t("half", { estimateValue: 30 })]);
+    expect(sorted.map((x) => x.id)).toEqual(["ten", "half", "hour"]);
+  });
+
+  it("RU-30 same estimate: earliest due date first; tasks without a due date after those with one", () => {
+    const sorted = sortInBox([
+      t("none", { estimateValue: 30 }),
+      t("late", { estimateValue: 30, dueDate: "2026-12-20" }),
+      t("soon", { estimateValue: 30, dueDate: "2026-12-12" }),
+    ]);
+    expect(sorted.map((x) => x.id)).toEqual(["soon", "late", "none"]);
+  });
+
+  it("RU-30 everything equal: the task added first comes first", () => {
+    const sorted = sortInBox([t("first", { estimateValue: 30 }), t("second", { estimateValue: 30 }), t("third", { estimateValue: 30 })]);
+    expect(sorted.map((x) => x.id)).toEqual(["first", "second", "third"]);
+  });
+
+  it("BR-49 / RU-30 tasks stay in their quadrant box and each box is sorted", () => {
+    const g = groupByQuadrant([
+      t("q1-long", { urgent: true, important: true, estimateValue: 2, estimateUnit: "h" }),
+      t("q2", { important: true, estimateValue: 20 }),
+      t("q1-short", { urgent: true, important: true, estimateValue: 5 }),
+    ]);
+    expect(g.Q1.map((x) => x.id)).toEqual(["q1-short", "q1-long"]);
+    expect(g.Q2.map((x) => x.id)).toEqual(["q2"]);
+  });
+
+  it("RU-31 / BR-50 an estimate of 15 minutes or less is a Quick win", () => {
+    expect(QUICK_WIN_MAX_MIN).toBe(15);
+    expect(isQuickWin(t("a", { estimateValue: 15 }))).toBe(true);
+    expect(isQuickWin(t("b", { estimateValue: 16 }))).toBe(false);
+    expect(isQuickWin(t("c", { estimateValue: 1, estimateUnit: "h" }))).toBe(false);
   });
 });

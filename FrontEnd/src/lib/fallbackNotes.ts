@@ -82,6 +82,30 @@ export const MILESTONE_NOTES: Record<Lang, Record<MilestoneId, string>> = {
   },
 };
 
+// BR-44: gentler built-in notes, used when today's latest mood is 1 or 2.
+// Drafted by Claude, 5 per language. Approved by Evelyn on 2026-12-11.
+export const GENTLE_NOTES: Record<Lang, string[]> = {
+  en: [
+    "Thanks for taking a break. Be gentle with yourself today.",
+    "A small pause counts. You're doing better than you think.",
+    "One step at a time. Take it easy for the next few minutes.",
+    "Rest is part of the work. Breathe slowly and go at your own pace.",
+    "Hard days happen. This little break was a kind thing to do for yourself.",
+  ],
+  vi: [
+    "Cảm ơn bạn đã nghỉ một chút. Hôm nay hãy nhẹ nhàng với bản thân nhé.",
+    "Một khoảng nghỉ nhỏ cũng đáng giá. Bạn đang làm tốt hơn bạn nghĩ.",
+    "Từng bước một thôi. Vài phút tới cứ thong thả nhé.",
+    "Nghỉ ngơi cũng là một phần của công việc. Hít thở chậm và đi theo nhịp của bạn.",
+    "Ngày khó khăn rồi sẽ qua. Giờ nghỉ nhỏ này là điều tử tế bạn dành cho mình.",
+  ],
+};
+
+export function pickGentle(lang: Lang, random: () => number): string {
+  const list = GENTLE_NOTES[lang];
+  return list[Math.min(list.length - 1, Math.floor(random() * list.length))];
+}
+
 // RU-12: a fallback note for that reminder type.
 export function pickFallback(kind: ReminderKind, lang: Lang, random: () => number): string {
   const list = FALLBACK_NOTES[lang][kind];

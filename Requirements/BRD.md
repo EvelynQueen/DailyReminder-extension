@@ -17,7 +17,7 @@ DailyReminder promises **healthy breaks that keep you productive**: a Chrome ext
 | --- | --- |
 | Project | DailyReminder (Chrome extension) |
 | Author / BA | Evelyn |
-| Version | 0.3 (manual water logging added, see change log) |
+| Version | 0.4 (F9 undo water, F10 mood check-ins, F11 task quick-win sorting; waiting for Evelyn's approval) |
 | Date | 2026-12-11 |
 | Reviewers | Evelyn's friends and colleagues (also the UAT testers) |
 | Status | Draft |
@@ -51,7 +51,7 @@ The product succeeds when users actually take the breaks and stay productive, no
 | OBJ-1 | Keep physical health good during work | % of reminders acted on = (Done + Snoozed-then-Done) ÷ reminders shown | &#32;≥ 70% |
 | OBJ-2 | Keep users hydrated | Days the water goal is hit ÷ active days | 5 of 7 days a week |
 | OBJ-3 | Keep users working effectively | % of tasks finished within their estimate | >= 70% |
-| OBJ-4 | Keep mental health good | Self-rated mood or energy at end of day (1-5) in the daily summary | average ≥ 3.5 |
+| OBJ-4 | Keep mental health good | Daily average of the mood check-ins (1-5, RU-28) shown in the daily summary | average ≥ 3.5 |
 | OBJ-5 | Avoid reminder fatigue | % of users who still have reminders on after 7 days | ≥ 80% |
 
 ## 4. Stakeholders
@@ -82,6 +82,9 @@ Scope is ranked with MoSCoW so the health promise ships first: reminders and the
 | F6 | Personal greeting: user enters their name and is greeted each time they open the extension | Could | Makes the app feel friendly; very small effort |
 | F7 | Guided tour on first use | Should | Helps a new user set up a reminder in under 2 minutes (NFR-06). Built last, after the Could items, because its steps use F6 (name), F3 (quotes) and F2 (tasks). |
 | F8 | Bring your own API key: each user enters their own AI key to turn on AI notes | Must | The extension runs independently on each device; F4 needs a key to work |
+| F9 | Undo water log, with the amount per water reminder recalculated after every add or remove | Must | Mistakes in the water log must be fixable, and the remaining drinks should spread the rest of the goal over the day |
+| F10 | Mood check-ins: rate mood 1-5 at 3 checkpoints a day, see the daily average and the trend | Should | Supports mental health (OBJ-4) with more than one data point a day |
+| F11 | Task quick-win sorting: sort tasks by quadrant, then estimate, then due date; label quick wins | Should | Helps the user pick short tasks that fit between breaks |
 
 **Out of scope (this version):**
 
@@ -119,8 +122,8 @@ Scope is ranked with MoSCoW so the health promise ships first: reminders and the
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| BR-08 | The user sets an amount per drink (ml) and a daily water goal (ml). Defaults: goal 2,000 ml, 250 ml per drink. | Must |
-| BR-09 | Each Done on a water reminder adds the amount per drink to today's total. | Must |
+| BR-08 | The user sets an amount per drink (ml) and a daily water goal (ml). Defaults: goal 2,000 ml, 250 ml per drink. The amount per drink is the default for the + and − buttons (BR-37, BR-38) and the fallback amount for water reminders (RU-24). | Must |
+| BR-09 | Each Done on a water reminder adds the amount per water reminder (RU-24) to today's total. | Must |
 | BR-10 | When today's total first reaches 1/4, 1/3 and 1/2 of the goal, and the full goal, the user sees a cheer-up note (each milestone once a day). With a working API key the note is written by AI; otherwise the user's own cheer-up message is shown (set in water settings), or a built-in note if they left it empty. | Must |
 | BR-11 | The user can ask for a recommended daily goal from body weight (RU-07) and override it. Weight is optional, but the Recommend button only works once a weight is entered. Without a weight, the goal stays as the user set it (default 2,000 ml). | Should |
 | BR-12 | The recommendation is shown with a health disclaimer. | Should |
@@ -132,7 +135,7 @@ Scope is ranked with MoSCoW so the health promise ships first: reminders and the
 | --- | --- | --- |
 | BR-13 | After the user finishes a break (Done only, not after Snooze or Skip), the system shows a short AI note that fits the context (reminder type, today's progress, time of day). | Must |
 | BR-14 | If the AI service is offline or slow, the system shows a note from a built-in list instead. The list has 5 notes per reminder type in English and Vietnamese. | Must |
-| BR-15 | No personal data (name, notes, tasks, weight, custom reminder names) is sent to the AI service. A custom reminder is sent only as "custom break". | Must |
+| BR-15 | No personal data (name, notes, tasks, weight, custom reminder names) is sent to the AI service. A custom reminder is sent only as "custom break". The only exception is today's latest mood rating as a number from 1 to 5 (BR-44), approved by Evelyn in v0.4. | Must |
 | BR-35 | The user can choose the language of AI and built-in notes: English or Vietnamese. Only the notes change; screens and buttons stay in English. The default follows Chrome's language (Vietnamese if Chrome is set to Vietnamese, otherwise English). | Should |
 
 **F5 Daily summary (Should)**
@@ -141,7 +144,7 @@ Scope is ranked with MoSCoW so the health promise ships first: reminders and the
 | --- | --- | --- |
 | BR-16 | The user can see a daily summary: reminders done, snoozed, skipped and missed; water total vs goal; tasks done. | Should |
 | BR-17 | The summary also shows the last 7 days. | Could |
-| BR-36 | At the end of the day the user can rate their mood or energy from 1 to 5 in the daily summary (feeds OBJ-4). The rating is stored only on the device. | Should |
+| BR-36 | ~~At the end of the day the user can rate their mood or energy from 1 to 5 in the daily summary (feeds OBJ-4).~~ **Replaced in v0.4** by the mood check-ins (BR-41 to BR-46). | — |
 
 **F3 Personal quotes (Could, light)**
 
@@ -185,12 +188,40 @@ Scope is ranked with MoSCoW so the health promise ships first: reminders and the
 | BR-33 | Without a valid key, every other feature still works and the app shows fallback notes instead of AI notes (BR-14). | Must |
 | BR-34 | The app shows a short help link on how to get a key and a note that AI usage is billed to the user's own account. | Should |
 
+**F9 Undo water log (Must)**
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| BR-38 | The user can subtract water on the Today screen: a "− [amount per drink]" button subtracts the amount per drink, and the "Other amount" field has a Subtract button next to Add for a typed amount (whole ml, more than 0). There is no list of entries. Subtracting changes only the water total (RU-25). | Must |
+| BR-39 | Today's water total never goes below 0 ml. | Must |
+| BR-40 | After every water add or subtract, the app recalculates the amount per water reminder (RU-24) and shows it on the Today screen. Water reminders add this calculated amount when the user presses Start break. The "amount per drink" setting stays the default for the + and − buttons and the fallback amount (RU-24). | Must |
+
+**F10 Mood check-ins (Should)**
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| BR-41 | The user rates their mood from 1 to 5 on an emoji scale at 3 checkpoints a day: 1 😫, 2 😕, 3 😐, 4 😊, 5 🤩. Default checkpoints are 09:00, 14:00 and 20:00. The user can change them in a "Mood check-ins" group on the Settings screen; the times must be in order (first < second < third) and all different. These check-ins replace BR-36. | Should |
+| BR-42 | A notification appears at each checkpoint with two buttons: **Rate mood** (opens a small window with the 5 emojis) and **Snooze** (RU-27). The user can also rate an open checkpoint from the Summary screen. A checkpoint that is not rated in time is stored as "skipped", never as 0 (RU-26). | Should |
+| BR-43 | The Summary screen shows today's 3 check-ins (emoji, "skipped" or "not yet"), today's mood average with one decimal and the nearest emoji (RU-28), and a trend arrow versus yesterday (RU-29). The 7-day view shows each day's average. | Should |
+| BR-44 | Today's latest mood rating (a number 1-5 only) is sent with the AI note context after a reminder (NFR-02, RU-11). If there is no rating today, no mood is sent. Without an AI note (no key, offline, slow, daily cap), built-in notes are shown; when today's latest mood is 1 or 2, gentler built-in notes are used (5 per language, drafted by Claude for Evelyn's approval). | Should |
+| BR-45 | Mood screens show this note: *"Mood check-ins are for your own reflection, not medical advice. If you often feel low, talk to someone you trust or a health professional."* | Should |
+| BR-46 | Mood data is stored only in local storage on the device (NFR-01). | Should |
+
+**F11 Task quick-win sorting (Should)**
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| BR-47 | Each task has a time estimate (in minutes, hours or days, as in BR-20) plus urgent and important (yes/no), which give its Eisenhower quadrant (RU-10). For sorting and the Quick-win label, the estimate is converted to minutes (1 hour = 60 min, 1 day = 480 min, RU-14). | Should |
+| BR-48 | Each task can have an optional due date (date only, no time). | Should |
+| BR-49 | Tasks stay in the four quadrant boxes (RU-10), in the order Q1, Q2, Q3, Q4; inside each box they are sorted by RU-30. | Should |
+| BR-50 | Tasks with an estimate of 15 minutes or less are labelled "Quick win" (RU-31). | Should |
+
 ## 8. Non-functional requirements
 
 | ID | Category | Requirement | Source |
 | --- | --- | --- | --- |
-| NFR-01 | Privacy | All user data (reminders, water log, tasks, quotes, weight) is stored locally on the device by default. | Review |
-| NFR-02 | Privacy | Requests to the AI service carry only anonymous context: reminder type, progress numbers, time of day. | Review |
+| NFR-01 | Privacy | All user data (reminders, water log, tasks, quotes, weight, mood check-ins) is stored locally on the device by default. | Review |
+| NFR-02 | Privacy | Requests to the AI service carry only anonymous context: reminder type, progress numbers, time of day, and today's latest mood rating as a number from 1 to 5 (BR-44). | Review, changed by Evelyn in v0.4 |
 | NFR-03 | Performance | The AI note appears within 3 seconds, or the fallback note is shown. | Review |
 | NFR-04 | Cost | Each user uses their own AI API key and pays for their own calls. The app caps AI calls at 20 per day to protect the user's budget; after that, built-in notes are shown for the rest of the day. No developer key ships inside the extension. | Review |
 | NFR-05 | Reliability | Reminders keep working after the browser restarts. | Draft |
@@ -206,13 +237,13 @@ Business rules are the exact policies the product must follow. Numbers marked \[
 
 | ID | Rule |
 | --- | --- |
-| RU-01 | **Done:** the break is counted as taken. Pressing **Start break** counts as Done straight away, even if the user closes the break window early or never taps Done; the Done tap only closes the countdown and shows the note. For water reminders, the amount per drink is added to today's total. |
+| RU-01 | **Done:** the break is counted as taken. Pressing **Start break** counts as Done straight away, even if the user closes the break window early or never taps Done; the Done tap only closes the countdown and shows the note. For water reminders, the amount per water reminder (RU-24) is added to today's total. |
 | RU-02 | **Snooze:** the reminder returns after 5 minutes by default, or a user-configured interval (must be < full cycle time) for each reminder. A reminder can be snoozed at most 2 times: the 1st snooze brings it back; the 2nd snooze records it as Skipped straight away. |
 | RU-03 | **Missed:** a reminder receives no response (no tap, snooze, or skip) within the response window of **5 minutes** and closes itself automatically.  For water reminders, the amount per drink is not added to today's total. |
 | RU-04 | **Skipped:** the user actively dismisses the reminder (by closing the notification with X, or by using the 2nd snooze) without completing the break; it is recorded, and the next cycle starts as normal.  For water reminders, the amount per drink is not added to today's total. |
 | RU-05 | At most 3 reminders may appear within any 60-minute window. If two reminders are due within 5 minutes of each other, they merge into a single combined break. A merged break uses **one** of the 3 slots, but each reminder in it still shows as its own notification and is started and counted separately. A reminder that would go over the limit waits and shows as soon as a slot is free. |
 | RU-06 | No reminders, AI notes, or quotes appear during quiet hours. A reminder due during quiet hours is not shown and not recorded. Cycles resume automatically once quiet hours end, starting fresh from the end time (e.g. quiet hours end at 13:00 and the cycle is 45 min, so the next reminder comes at 13:45). |
-| RU-23 | **Manual drink:** after a drink is logged by hand (BR-37), the water reminder's cycle restarts from that moment (e.g. every 45 min, so the next water reminder comes 45 min later). If a water reminder is waiting for an answer, the manual drink answers it: the notification closes and is recorded as Done, and the water is added only once. If the drink reaches a milestone (BR-10), a cheer-up note is shown in the popup: AI note first (counts toward the 20 daily calls, NFR-04), otherwise the user's own message, otherwise a built-in note. No note during quiet hours (RU-06). |
+| RU-23 | **Manual drink:** after water is added or subtracted by hand (BR-37, BR-38), the water reminder's cycle restarts from that moment; the cycle length itself does not change (e.g. every 45 min, so the next water reminder comes 45 min later). If a water reminder is waiting for an answer, the manual drink answers it: the notification closes and is recorded as Done, and the water is added only once. If the drink reaches a milestone (BR-10), a cheer-up note is shown in the popup: AI note first (counts toward the 20 daily calls, NFR-04), otherwise the user's own message, otherwise a built-in note. No note during quiet hours (RU-06). |
 
 **Water recommendation formula (RU-07)**
 
@@ -233,7 +264,7 @@ Example: 60 kg gives 2,100 ml a day. Only the daily goal is suggested; the user 
 
 | ID | Rule | Source |
 | --- | --- | --- |
-| RU-11 | The AI note uses context: reminder type, action taken, today's progress, and time of day. Progress for water is in ml (e.g. "1,500 of 2,100 ml"); for other reminders it is done vs shown today (e.g. "3 of 5 done today"). | Review |
+| RU-11 | The AI note uses context: reminder type, action taken, today's progress, time of day, and today's latest mood rating 1-5 if there is one (BR-44). Progress for water is in ml (e.g. "1,500 of 2,100 ml"); for other reminders it is done vs shown today (e.g. "3 of 5 done today"). | Review |
 | RU-12 | If no AI reply arrives within the NFR-03 limit, a fallback note for that reminder type is shown. | Review |
 
 **Eisenhower Matrix (RU-10)**
@@ -243,7 +274,7 @@ Example: 60 kg gives 2,100 ml a day. Only the daily goal is suggested; the user 
 | **Urgent** | Q1 Do first | Q3 Delegate or keep short |
 | **Not urgent** | Q2 Schedule | Q4 Drop or do later |
 
-A task's quadrant comes only from the two yes/no flags the user sets. Tasks are shown in four boxes laid out like the matrix above (one box per quadrant).
+A task's quadrant comes only from the two yes/no flags the user sets. Tasks are shown in four boxes laid out like the matrix above (one box per quadrant). Inside each box, tasks are sorted by RU-30.
 
 **Task and break link**
 
@@ -275,6 +306,29 @@ A task's quadrant comes only from the two yes/no flags the user sets. Tasks are 
 | RU-21 | The API key is stored only on the user's device (local storage, not synced), shown masked (e.g. sk-...a1b2), and sent only to the AI provider over HTTPS. |
 | RU-22 | If the AI provider rejects the key, the app stops AI calls, shows fallback notes, and asks the user to check the key in Settings. |
 
+**Water log and amount per reminder (F9)**
+
+| ID | Rule |
+| --- | --- |
+| RU-24 | **Amount per water reminder** = remaining ml ÷ water reminders left today, **rounded to the nearest 10 ml**, then kept between **100 ml and 500 ml**. Remaining ml = daily goal − today's total, never below 0. Water reminders left = the due times of the enabled water reminder from now (including one waiting for an answer) until the next quiet-hours window starts today, or until midnight if there is none, counted by the plain cycle (delays from RU-05 are ignored). If no water reminders are left, or remaining is 0 ml, a water reminder adds the "amount per drink" setting instead. Recalculated after every add or subtract. |
+| RU-25 | **Subtracting water:** the amount is subtracted from today's total; the total never goes below 0. Done, Snoozed, Skipped and Missed counts do not change. A milestone cheer-up note that was already shown today is not shown again, even if the total drops below it and passes it again (BR-10). After a subtract, the water cycle restarts (RU-23). |
+
+**Mood check-ins (F10)**
+
+| ID | Rule |
+| --- | --- |
+| RU-26 | A mood rating is a whole number from 1 to 5. A checkpoint can be rated until the next checkpoint time; the last checkpoint of the day until midnight. After that an unrated checkpoint is stored as **skipped**, never 0, and is left out of averages. |
+| RU-27 | A mood check-in notification follows RU-02 (snooze returns after 5 min; the 2nd snooze closes it) and RU-03 (closes itself after 5 min with no answer). Closing the notification does not skip the checkpoint: it can still be rated until the RU-26 deadline. A checkpoint inside quiet hours (RU-06) shows when quiet hours end, if that is before its RU-26 deadline; otherwise it is skipped. Mood check-ins do not count toward the 3-per-hour limit (RU-05). |
+| RU-28 | **Daily mood average** = mean of today's rated checkpoints, shown with one decimal (e.g. 3.7) and the emoji of the nearest whole number (.5 rounds up). Skipped checkpoints are not counted. With no ratings there is no average. |
+| RU-29 | **Trend** = today's average compared with yesterday's, both with one decimal: higher = up, lower = down, equal = same (any difference counts). No trend is shown if either day has no ratings. |
+
+**Task sorting (F11)**
+
+| ID | Rule |
+| --- | --- |
+| RU-30 | **Sort order:** quadrant first (Q1, then Q2, then Q3, then Q4, one box each), then estimate in minutes from shortest to longest, then due date from earliest to latest (tasks without a due date come after tasks with one), then the order the tasks were added (earliest first). |
+| RU-31 | A task with an estimate of **15 minutes or less** (after converting to minutes, BR-47) is labelled "Quick win". |
+
 ## 10. Assumptions, constraints and dependencies
 
 | Type | Item |
@@ -296,7 +350,7 @@ A task's quadrant comes only from the two yes/no flags the user sets. Tasks are 
 | Water advice is taken as medical advice | High | Medium | Disclaimer and user override (RU-07) | Review |
 | AI note is slow, offline or off-tone | Medium | Medium | Time limit plus fallback list (RU-12), safety rules (NFR-08) | Review |
 | AI cost grows | Medium | Low | Daily cap per user (NFR-04) | Review |
-| Personal data leaks to the AI service | High | Low | Send only anonymous context (NFR-02) | Review |
+| Personal data leaks to the AI service | High | Low | Send only anonymous context (NFR-02); mood is sent only as a number 1-5, never text or times | Review |
 | Too many features for one day | High | High | MoSCoW: ship F1, F1a and F4 first; cut Could items | Review |
 | Task list pulls focus away from health | Medium | Medium | Keep F2 only where it triggers a break (BR-22) | Review |
 | Non-technical users can't get or don't want to pay for an API key | Medium | High | App fully works without a key using fallback notes (BR-33); help link (BR-34) | Draft |
@@ -315,6 +369,31 @@ A task's quadrant comes only from the two yes/no flags the user sets. Tasks are 
 - [x] Should the task timer start automatically or only when the user presses Start? **Only when the user presses Start.**
 - [x] Should the daily summary include a 1-5 mood check (for OBJ-4)? **Yes (BR-36).**
 - [x] AI note language: English, Vietnamese, or the user's choice? **User's choice, English or Vietnamese (BR-35).**
+
+**Open questions for v0.4 (F9, F10, F11), all answered by Evelyn**
+
+- [x] **Q-A1** Remove any entry or only the last? **Neither: a − button subtracts the amount per drink, and a Subtract button subtracts a typed amount; no entry list (BR-38).**
+- [x] **Q-A2** Does subtracting lower the Done count? **No, only the water total changes (RU-25).**
+- [x] **Q-A3** Calculated amount vs the amount-per-drink setting? **Water reminders use the calculated amount; the setting stays the default for + and − and the fallback (BR-40, RU-24).**
+- [x] **Q-A4** RU-23 restart vs "interval stays fixed"? **Both + and − restart the water cycle; the cycle length does not change (RU-23).**
+- [x] **Q-A5** How far ahead to count? **Until the next quiet-hours window today, or midnight if none; plain cycle, RU-05 delays ignored (RU-24).**
+- [x] **Q-A6** No reminders left, or goal reached? **Fall back to the amount-per-drink setting (RU-24).**
+- [x] **Q-A7** Rounding and limits? **Nearest 10 ml; minimum 100 ml, maximum 500 ml (RU-24).**
+- [x] **Q-A8** Milestone note again after subtracting? **No, each milestone note at most once a day (RU-25).**
+- [x] **Q-B1** Replace BR-36? **Yes; OBJ-4 now uses the daily average of check-ins.**
+- [x] **Q-B2** Emojis? **😫 😕 😐 😊 🤩 (BR-41).**
+- [x] **Q-B3** Where and what rules for checkpoint times? **Settings screen; in order and all different (BR-41).**
+- [x] **Q-B4** Send mood to the AI? **Yes, the latest mood as a number 1-5 only; NFR-02, BR-15 and AGENTS.md §5 updated (BR-44).**
+- [x] **Q-B5** Which mood, and mood-aware fallback? **Today's latest only; gentler built-in notes when the mood is 1 or 2 (BR-44).**
+- [x] **Q-B6** Wording? **"Mood check-ins are for your own reflection, not medical advice. If you often feel low, talk to someone you trust or a health professional." (BR-45).**
+- [x] **Q-B7** When is a checkpoint skipped, and in quiet hours? **Rateable until the next checkpoint (last one until midnight); inside quiet hours it shows when they end (RU-26, RU-27).**
+- [x] **Q-B8** Snooze, hourly limit, how to rate? **Same as RU-02; not counted in RU-05; notification with "Rate mood" + "Snooze" (BR-42, RU-27).**
+- [x] **Q-B9** How to show the average? **One decimal plus the nearest emoji (RU-28).**
+- [x] **Q-B10** Trend threshold and place? **Any difference counts; shown on the Summary screen (BR-43, RU-29).**
+- [x] **Q-C1** Estimate units? **Keep minutes / hours / days and convert to minutes (BR-47).**
+- [x] **Q-C2** Due date? **Optional, date only; tasks without one sort after tasks with one (BR-48, RU-30).**
+- [x] **Q-C3** Layout? **Keep the four boxes and sort inside each box (BR-49, RU-10).**
+- [x] **Q-C4** Tie-break? **The task added first comes first (RU-30).**
 
 **Glossary**
 
@@ -335,3 +414,4 @@ A task's quadrant comes only from the two yes/no flags the user sets. Tasks are 
 | 0.1 | 2026-12-10 | Prefilled draft. |
 | 0.2 | 2026-12-11 | Added Evelyn's decisions from the Q&A: starter reminders and defaults (BR-01), countdown (BR-02), notification buttons (BR-04), several quiet-hour windows (BR-06), water defaults (BR-08), milestone cheer-up notes (BR-10), weight optional (BR-11), note after Done only (BR-13), custom names never sent (BR-15), note language setting (new BR-35), 7-day view confirmed (BR-17), mood check (new BR-36), BR-20 and BR-23 moved to Should, timer starts on Start (BR-22). Rules updated: RU-01 to RU-06, RU-07 (goal only, no limits), RU-08 (user-set period, min 20), RU-10 (four boxes), RU-11, RU-15 (keep 7 days). NFR-04 and NFR-08 clarified. Stakeholder line no longer mentions a proxy. Open questions answered. Later the same day: OBJ-2 target set to 5 of 7 days a week (matches the executive summary); BR-35 and BR-36 confirmed as Should. Reviewers set to Evelyn's friends and colleagues. |
 | 0.3 | 2026-12-11 | New BR-37 (log a drink by hand: + amount per drink, or type an amount; Should) and RU-23 (manual drink restarts the water cycle, answers a waiting water reminder as Done, milestone cheer-up note in the popup). |
+| 0.4 | 2026-12-11 | New features F9 undo water log (Must; BR-38 to BR-40, RU-24, RU-25), F10 mood check-ins (Should; BR-41 to BR-46, RU-26 to RU-29) and F11 task quick-win sorting (Should; BR-47 to BR-50, RU-30, RU-31), with Evelyn's answers to Q-A1 to Q-C4. Changed: BR-36 replaced by the check-ins; OBJ-4 uses the check-in average; BR-08, BR-09, RU-01 and RU-23 updated for the calculated water amount and the − button; BR-15, NFR-02 and RU-11 now allow today's latest mood (number 1-5) in the AI context; NFR-01 lists mood data; RU-10 sorts inside each box. |

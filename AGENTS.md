@@ -80,8 +80,9 @@ Fallback notes are shown when there is no key or the key fails (BR-14, BR-33, RU
   - shown masked in the UI (e.g. `sk-...a1b2`);
   - sent only to the AI provider's API over HTTPS;
   - never printed with `console.log`, never included in error messages.
-- Requests to the AI carry only anonymous context: reminder type, action, progress numbers, time of day
-  (NFR-02, RU-11). **Never** send the user's name, notes, tasks, quotes or weight (BR-15, BR-26).
+- Requests to the AI carry only anonymous context: reminder type, action, progress numbers, time of day,
+  and today's latest mood rating as a number 1–5 (NFR-02, RU-11, BR-44; approved by Evelyn in BRD v0.4).
+  **Never** send the user's name, notes, tasks, quotes or weight (BR-15, BR-26).
 - Ask the minimum manifest permissions. Host permission only for the AI provider's API domain.
 - Cap AI calls at 20 per day (NFR-04) and time out after 3 seconds with a fallback note (NFR-03, RU-12).
 - AI notes: at most 30 words, positive, no medical advice (NFR-08). Water advice always shows the RU-07 disclaimer.
