@@ -56,10 +56,19 @@ export function checkpointState(entry: MoodEntry, index: number, times: string[]
   return now >= checkpointAt(now, times[index]) ? "open" : "upcoming";
 }
 
-// RU-26: save a rating (whole number 1-5) for an open checkpoint. Returns null if it can't be rated now.
+// RU-44 / BR-64: one of today's checkpoints can be rated, or re-rated, from its time until midnight,
+// even after its RU-26 deadline (shown as skipped). Never before its time. A day closed at midnight
+// (entries stored with skipped = true, RU-26) can no longer be rated.
+export function canRate(entry: MoodEntry, index: number, times: string[], now: number): boolean {
+  if (entry.skipped) return false;
+  return now >= checkpointAt(now, times[index]);
+}
+
+// RU-26 / RU-44: save a rating (whole number 1-5). A new rating replaces the old one (no history).
+// Returns null if the checkpoint can't be rated now.
 export function applyRating(entries: MoodEntry[], index: number, rating: number, now: number, times: string[]): MoodEntry[] | null {
   if (!isValidMood(rating) || index < 0 || index > 2) return null;
-  if (checkpointState(entries[index], index, times, now) !== "open") return null;
+  if (!canRate(entries[index], index, times, now)) return null;
   return entries.map((e, i) => (i === index ? { rating, ratedAt: now, skipped: false } : e));
 }
 

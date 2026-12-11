@@ -17,7 +17,7 @@ DailyReminder promises **healthy breaks that keep you productive**: a Chrome ext
 | --- | --- |
 | Project | DailyReminder (Chrome extension) |
 | Author / BA | Evelyn |
-| Version | 0.7 (F15 edit task, F16 task cheer-up note, F17 stop while Chrome is closed, F18 short task names; approved by Evelyn) |
+| Version | 0.8 (rate a missed mood check-in or change a rating until midnight; approved by Evelyn) |
 | Date | 2026-12-11 |
 | Reviewers | Evelyn's friends and colleagues (also the UAT testers) |
 | Status | Draft |
@@ -213,6 +213,7 @@ Scope is ranked with MoSCoW so the health promise ships first: reminders and the
 | BR-44 | Today's latest mood rating (a number 1-5 only) is sent with the AI note context after a reminder (NFR-02, RU-11). If there is no rating today, no mood is sent. Without an AI note (no key, offline, slow, daily cap), built-in notes are shown; when today's latest mood is 1 or 2, gentler built-in notes are used (5 per language, drafted by Claude for Evelyn's approval). | Should |
 | BR-45 | Mood screens show this note: *"Mood check-ins are for your own reflection, not medical advice. If you often feel low, talk to someone you trust or a health professional."* | Should |
 | BR-46 | Mood data is stored only in local storage on the device (NFR-01). | Should |
+| BR-64 | Until midnight, on the Summary screen, the user can rate any of today's check-ins whose time has passed, even one shown as "skipped", and can change a rating already given today by tapping it and picking a new emoji (RU-44). *(New in v0.8.)* | Should |
 
 **F11 Task quick-win sorting (Should)**
 
@@ -372,9 +373,10 @@ A task's quadrant comes only from the two yes/no flags the user sets. Tasks are 
 
 | ID | Rule |
 | --- | --- |
-| RU-26 | A mood rating is a whole number from 1 to 5. A checkpoint can be rated until the next checkpoint time; the last checkpoint of the day until midnight. After that an unrated checkpoint is stored as **skipped**, never 0, and is left out of averages. |
+| RU-26 | A mood rating is a whole number from 1 to 5. A checkpoint is open until the next checkpoint time; the last checkpoint of the day until midnight. After that an unrated checkpoint shows as **skipped**, never 0, and is left out of averages. Since v0.8 this deadline only decides when a checkpoint shows as skipped and when its pop-up stops; it can still be rated from the Summary screen until midnight (RU-44). At midnight unrated checkpoints are stored as skipped. |
 | RU-27 | A mood check-in in the pop-up window follows RU-02 (snooze returns after 5 min; the 2nd snooze closes it) and RU-03 (closes itself after 5 min with no answer). Closing it does not skip the checkpoint: it can still be rated until the RU-26 deadline. A checkpoint inside quiet hours (RU-06) shows when quiet hours end, if that is before its RU-26 deadline; otherwise it is skipped. Mood check-ins do not count toward the 3-per-hour limit (RU-05). |
 | RU-28 | **Daily mood average** = mean of today's rated checkpoints, shown with one decimal (e.g. 3.7) and the emoji of the nearest whole number (.5 rounds up). Skipped checkpoints are not counted. With no ratings there is no average. |
+| RU-44 | **Late rating and changing a rating:** until 00:00, on the Summary screen, any of today's checkpoints whose time has come can be rated (even if shown as skipped) or re-rated; a checkpoint cannot be rated before its time. The new rating replaces the old one (no history kept). The average (RU-28) and trend (RU-29) use the new rating, and the mood sent to the AI (BR-44) is the most recently given rating. After midnight the day is closed: unrated checkpoints are stored as skipped and can no longer be rated (RU-15). The pop-up window is unchanged. |
 | RU-29 | **Trend** = today's average compared with yesterday's, both with one decimal: higher = up, lower = down, equal = same (any difference counts). No trend is shown if either day has no ratings. |
 
 **Task sorting (F11)**
@@ -530,3 +532,4 @@ Built-in task notes (approved by Evelyn in v0.7):
 | 0.5 | 2026-12-11 | New feature F12 task countdown (Should; BR-51 to BR-55, RU-32 to RU-36): countdown clock with "over" time, pause/resume (one task at a time), done tasks crossed out until midnight, Redo, and an "Overdue or no due date" list below the boxes. Changed: BR-22 and RU-13 (running time only, no suggestions while paused), BR-49 and RU-10 text. Replaces the Q25a decision of no Pause. |
 | 0.6 | 2026-12-11 | New F13 delete a task (Should; BR-56, RU-37) and F14 centred pop-up window (Must; BR-57 to BR-59, RU-38, RU-39). Changed: BR-04 (3 buttons in the window, X = Skip), BR-42 (rate in the window), RU-04, RU-27, and the notifications dependency. Replaces the Q7 decision of a corner notification. |
 | 0.7 | 2026-12-11 | New F15 edit an unfinished task (Should; BR-60, RU-40), F16 cheer-up note when a task is finished (Should; BR-61, RU-41, 10 built-in notes), F17 stop counting while Chrome is closed (Must; BR-62, RU-42) and F18 short task names with a details panel (Should; BR-63, RU-43). |
+| 0.8 | 2026-12-11 | New BR-64 and RU-44 (F10): rate a missed mood check-in or change a rating from the Summary screen until midnight. Changed: RU-26 (the deadline now only marks a checkpoint as skipped on screen). |

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { goalHit, lastSevenDays, newDay, tasksDoneOn } from "../lib/day";
 import { send } from "../lib/messages";
-import { MOOD_EMOJI, MOOD_NOTE, checkinsOf, checkpointState, moodAverage, moodTrend, nearestEmoji, type Trend } from "../lib/mood";
+import { MOOD_EMOJI, MOOD_NOTE, canRate, checkinsOf, checkpointState, moodAverage, moodTrend, nearestEmoji, type Trend } from "../lib/mood";
 import { defaultSettings, moodTimesOf } from "../lib/settings";
 import { dayKey, dayKeyDaysAgo } from "../lib/time";
 import { formatMl } from "../lib/water";
@@ -117,7 +117,7 @@ const TREND: Record<Trend, { icon: string; text: string }> = {
   same: { icon: "trending_flat", text: "Same as yesterday" },
 };
 
-// F10: today's 3 check-ins (BR-42, RU-26), average + emoji (RU-28), trend (RU-29), note (BR-45). Replaces BR-36.
+// F10: today's 3 check-ins (BR-42, RU-26; BR-64 / RU-44: rate a missed one or change a rating until midnight), average + emoji (RU-28), trend (RU-29), note (BR-45). Replaces BR-36.
 function MoodCheckins({ today, yesterday, times }: { today: DayRecord; yesterday: DayRecord | null; times: string[] }) {
   const [now, setNow] = useState(Date.now());
   const [picking, setPicking] = useState<number | null>(null);
@@ -164,18 +164,43 @@ function MoodCheckins({ today, yesterday, times }: { today: DayRecord; yesterday
       <ul className="grid grid-cols-3 gap-1.5">
         {entries.map((e, i) => {
           const state = checkpointState(e, i, times, now);
+          const rateable = canRate(e, i, times, now); // RU-44
+          const toggle = () => setPicking(picking === i ? null : i);
           return (
             <li key={times[i]} className="flex flex-col items-center gap-1 rounded-field bg-surface px-2 py-2 text-center">
               <span className="text-[11px] font-bold text-muted">{times[i]}</span>
+              {/* RU-44: tap a rating to change it */}
               {state === "rated" && e.rating !== null && (
-                <span className="text-2xl leading-none" aria-label={`Rated ${e.rating} of 5`}>{MOOD_EMOJI[e.rating - 1]}</span>
+                <button
+                  type="button"
+                  onClick={toggle}
+                  disabled={!rateable}
+                  aria-expanded={picking === i}
+                  aria-label={`Rated ${e.rating} of 5. Change rating for ${times[i]}`}
+                  title="Tap to change"
+                  className="rounded-tile px-1 text-2xl leading-none hover:bg-tint"
+                >
+                  {MOOD_EMOJI[e.rating - 1]}
+                </button>
               )}
               {state === "skipped" && <span className="text-xs font-extrabold text-subtle">Skipped</span>}
+              {/* RU-44: a missed check-in can still be rated until midnight */}
+              {state === "skipped" && rateable && (
+                <button
+                  type="button"
+                  onClick={toggle}
+                  aria-expanded={picking === i}
+                  aria-label={`Rate the missed ${times[i]} check-in`}
+                  className="rounded-pill bg-tint px-3 py-1 text-xs font-extrabold text-deep"
+                >
+                  Rate
+                </button>
+              )}
               {state === "upcoming" && <span className="text-xs font-extrabold text-subtle">Not yet</span>}
               {state === "open" && (
                 <button
                   type="button"
-                  onClick={() => setPicking(picking === i ? null : i)}
+                  onClick={toggle}
                   aria-expanded={picking === i}
                   className="rounded-pill bg-sky px-3 py-1 text-xs font-extrabold text-on-sky"
                 >

@@ -69,14 +69,25 @@ describe("F10 rating and skipped (BR-42, RU-26)", () => {
     expect(checkpointState(open, 2, times, at(23, 59))).toBe("open");
   });
 
-  it("RU-26 a rating must be a whole number 1-5 and the checkpoint must be open", () => {
+  it("RU-26 / RU-44 a rating must be a whole number 1-5, and a checkpoint can't be rated before its time", () => {
     const e = emptyCheckins();
     expect(applyRating(e, 0, 4, at(10), times)?.[0]).toEqual({ rating: 4, ratedAt: at(10), skipped: false });
     expect(applyRating(e, 0, 0, at(10), times)).toBeNull();
     expect(applyRating(e, 0, 6, at(10), times)).toBeNull();
     expect(applyRating(e, 0, 3.5, at(10), times)).toBeNull();
-    expect(applyRating(e, 1, 4, at(10), times)).toBeNull(); // 14:00 not open yet
-    expect(applyRating(e, 0, 4, at(15), times)).toBeNull(); // past its deadline
+    expect(applyRating(e, 1, 4, at(10), times)).toBeNull(); // 14:00 not reached yet
+  });
+
+  it("RU-44 a missed checkpoint (past its deadline, shown as skipped) can still be rated until midnight", () => {
+    const e = emptyCheckins();
+    expect(checkpointState(e[0], 0, times, at(15))).toBe("skipped");
+    expect(applyRating(e, 0, 4, at(15), times)?.[0]).toEqual({ rating: 4, ratedAt: at(15), skipped: false });
+    expect(applyRating(e, 0, 3, at(23), times)?.[0].rating).toBe(3);
+  });
+
+  it("RU-44 after midnight the closed day's unrated checkpoints can no longer be rated", () => {
+    const closed = closeDayCheckins(emptyCheckins());
+    expect(applyRating(closed, 0, 4, at(10), times)).toBeNull();
   });
 
   it("RU-26 an unrated checkpoint is stored as skipped (never 0) when the day ends", () => {
@@ -85,9 +96,12 @@ describe("F10 rating and skipped (BR-42, RU-26)", () => {
     expect(closed.some((e) => e.rating === 0)).toBe(false);
   });
 
-  it("RU-26 / BR-42 an already rated checkpoint can't be rated again", () => {
-    const once = applyRating(emptyCheckins(), 0, 4, at(10), times)!;
-    expect(applyRating(once, 0, 2, at(11), times)).toBeNull();
+  it("RU-44 a rating given today can be changed; the new one replaces the old one", () => {
+    const once = applyRating(emptyCheckins(), 0, 2, at(10), times)!;
+    const changed = applyRating(once, 0, 4, at(21), times)!;
+    expect(changed[0]).toEqual({ rating: 4, ratedAt: at(21), skipped: false });
+    expect(moodAverage(changed)).toBe(4); // RU-28 uses the new rating
+    expect(latestMood(changed)).toBe(4); // BR-44: the most recently given rating
   });
 });
 
