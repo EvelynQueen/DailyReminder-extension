@@ -6,6 +6,12 @@ A Chrome extension that reminds you to care for your physical and mental health 
 
 > This is a prototype. It is not on the Chrome Web Store, so you install it by hand (it takes about 5 minutes).
 
+## UI 
+<img width="382" height="602" alt="2" src="https://github.com/user-attachments/assets/18271807-92ff-42a1-a59d-67c4f37b63e9" />
+<img width="384" height="607" alt="3" src="https://github.com/user-attachments/assets/de9ae2df-a254-49fc-af4b-2d8d5260263d" />
+<img width="385" height="603" alt="4" src="https://github.com/user-attachments/assets/466b248a-f194-4535-acbe-0e80434ddd35" />
+<img width="382" height="604" alt="Capture" src="https://github.com/user-attachments/assets/b508918e-0412-40f4-a602-8d68e714fcf8" />
+
 ## How to run it
 
 ### 1. What you need
