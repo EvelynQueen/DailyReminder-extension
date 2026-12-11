@@ -1,4 +1,4 @@
-import { MINUTE_MS } from "./time";
+import { MINUTE_MS, dayKey } from "./time";
 import type { EstimateUnit, Task } from "./types";
 
 // RU-14: an estimate in days counts as 8 working hours per day.
@@ -82,29 +82,115 @@ export function validateTask(title: string, value: number): string[] {
   return problems;
 }
 
-export const isRunning = (t: Task) => t.startedAt !== null && t.doneAt === null;
-
-/** BR-22: time spent since the user pressed Start (Q25a). */
-export function elapsedMs(t: Task, now: number): number {
-  if (t.startedAt === null) return 0;
-  return (t.doneAt ?? now) - t.startedAt;
+/**
+ * RU-32 / RU-33: the task clock. `runMs` = running time saved before the current run; `runningSince` = when the
+ * current run started (null = paused or not running). Tasks saved before v0.5 only have `startedAt`:
+ * an unfinished one counts as running since it started, a finished one ran from start to done.
+ */
+export function clockOf(t: Task): { runMs: number; runningSince: number | null } {
+  if (t.runningSince !== undefined) return { runMs: t.runMs ?? 0, runningSince: t.doneAt === null ? t.runningSince : null };
+  if (t.startedAt === null) return { runMs: 0, runningSince: null };
+  if (t.doneAt !== null) return { runMs: t.doneAt - t.startedAt, runningSince: null };
+  return { runMs: 0, runningSince: t.startedAt };
 }
 
-// RU-13: when time on a task passes its estimate, suggest a break once, then again every 30 minutes while it runs.
+/** RU-33: the clock is running now (started, not done, not paused). */
+export const isRunning = (t: Task) => t.doneAt === null && clockOf(t).runningSince !== null;
+
+/** RU-33: started but paused. */
+export const isPaused = (t: Task) => t.doneAt === null && t.startedAt !== null && clockOf(t).runningSince === null;
+
+/** RU-32: running time only (paused time is not counted). */
+export function elapsedMs(t: Task, now: number): number {
+  const c = clockOf(t);
+  return c.runMs + (c.runningSince !== null ? Math.max(0, now - c.runningSince) : 0);
+}
+
+const estimateMs = (t: Task) => estimateMinutes(t.estimateValue, t.estimateUnit) * MINUTE_MS;
+
+/** RU-32 / BR-51: time left of the estimate; below 0 means "over" by that much. */
+export function countdownMs(t: Task, now: number): number {
+  return estimateMs(t) - elapsedMs(t, now);
+}
+
+// RU-33: start or resume a task. Only one task runs at a time, so the running one is paused first.
+export function startTask(tasks: Task[], id: string, now: number): Task[] {
+  return tasks.map((t) => {
+    if (t.id === id) {
+      if (t.doneAt !== null || isRunning(t)) return t;
+      return { ...t, startedAt: t.startedAt ?? now, runMs: clockOf(t).runMs, runningSince: now };
+    }
+    return isRunning(t) ? pauseTask(t, now) : t;
+  });
+}
+
+// RU-33: pause: the running time so far is saved and the clock stops.
+export function pauseTask(t: Task, now: number): Task {
+  if (!isRunning(t)) return t;
+  return { ...t, runMs: elapsedMs(t, now), runningSince: null };
+}
+
+// BR-23 / RU-34: mark done; the clock stops.
+export function finishTask(t: Task, now: number): Task {
+  if (t.doneAt !== null) return t;
+  return { ...t, runMs: elapsedMs(t, now), runningSince: null, doneAt: now };
+}
+
+// RU-35 / BR-54: Redo: not done any more, clock back to the full estimate (not started).
+// Today's "tasks done" goes down because tasksDoneOn counts doneAt (BR-16).
+export function redoTask(t: Task): Task {
+  return { ...t, doneAt: null, startedAt: null, runMs: 0, runningSince: null };
+}
+
+// RU-13: when running time passes the estimate, suggest a break once, then every 30 minutes of running time.
 export const REPEAT_SUGGEST_MIN = 30;
 
-/** Time of the next break suggestion strictly after `after`, or null if the task isn't running. */
+/** Time of the next break suggestion strictly after `after`, or null if the task isn't running (RU-33: none while paused). */
 export function nextBreakSuggestionAt(t: Task, after: number): number | null {
-  if (!isRunning(t) || t.startedAt === null) return null;
-  const first = t.startedAt + estimateMinutes(t.estimateValue, t.estimateUnit) * MINUTE_MS;
-  if (after < first) return first;
+  const c = clockOf(t);
+  if (!isRunning(t) || c.runningSince === null) return null;
+  const est = estimateMs(t);
+  const ranBy = c.runMs + (after - c.runningSince);
+  if (ranBy < est) return c.runningSince + (est - c.runMs);
   const repeat = REPEAT_SUGGEST_MIN * MINUTE_MS;
-  return first + (Math.floor((after - first) / repeat) + 1) * repeat;
+  const k = Math.floor((ranBy - est) / repeat) + 1;
+  return c.runningSince + (est + k * repeat - c.runMs);
 }
 
 /** RU-13: is a suggestion due at `now` (task running and over its estimate)? */
 export function isOverEstimate(t: Task, now: number): boolean {
-  return isRunning(t) && elapsedMs(t, now) >= estimateMinutes(t.estimateValue, t.estimateUnit) * MINUTE_MS;
+  return isRunning(t) && elapsedMs(t, now) >= estimateMs(t);
+}
+
+export interface TaskBoard {
+  boxes: Record<Quadrant, { open: Task[]; done: Task[] }>;
+  below: Task[];
+}
+
+// BR-53 / BR-55 / RU-34 / RU-36: what the Tasks screen shows.
+// Boxes: unfinished tasks due today or later (sorted by RU-30), then today's finished tasks (crossed out, by finish time).
+// Below: unfinished overdue tasks (oldest due date first), then unfinished tasks with no due date; each group by RU-30.
+export function taskBoard(tasks: Task[], today: string): TaskBoard {
+  const boxes: TaskBoard["boxes"] = { Q1: { open: [], done: [] }, Q2: { open: [], done: [] }, Q3: { open: [], done: [] }, Q4: { open: [], done: [] } };
+  const overdue: Task[] = [];
+  const undated: Task[] = [];
+  for (const t of tasks) {
+    const q = quadrant(t.urgent, t.important);
+    if (t.doneAt !== null) {
+      if (dayKey(new Date(t.doneAt)) === today) boxes[q].done.push(t);
+    } else if (!t.dueDate) undated.push(t);
+    else if (t.dueDate < today) overdue.push(t);
+    else boxes[q].open.push(t);
+  }
+  for (const q of Object.keys(boxes) as Quadrant[]) {
+    boxes[q].open = sortInBox(boxes[q].open);
+    boxes[q].done = [...boxes[q].done].sort((a, b) => (a.doneAt ?? 0) - (b.doneAt ?? 0));
+  }
+  const byQuadrantThenBox = (list: Task[]) =>
+    (["Q1", "Q2", "Q3", "Q4"] as Quadrant[]).flatMap((q) => sortInBox(list.filter((t) => quadrant(t.urgent, t.important) === q)));
+  const dueDates = [...new Set(overdue.map((t) => t.dueDate as string))].sort();
+  const below = [...dueDates.flatMap((d) => byQuadrantThenBox(overdue.filter((t) => t.dueDate === d))), ...byQuadrantThenBox(undated)];
+  return { boxes, below };
 }
 
 export function formatElapsed(ms: number): string {

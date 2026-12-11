@@ -17,7 +17,7 @@ DailyReminder promises **healthy breaks that keep you productive**: a Chrome ext
 | --- | --- |
 | Project | DailyReminder (Chrome extension) |
 | Author / BA | Evelyn |
-| Version | 0.4 (F9 undo water, F10 mood check-ins, F11 task quick-win sorting; waiting for Evelyn's approval) |
+| Version | 0.5 (F12 task countdown, pause, done and redo; approved by Evelyn) |
 | Date | 2026-12-11 |
 | Reviewers | Evelyn's friends and colleagues (also the UAT testers) |
 | Status | Draft |
@@ -84,6 +84,7 @@ Scope is ranked with MoSCoW so the health promise ships first: reminders and the
 | F8 | Bring your own API key: each user enters their own AI key to turn on AI notes | Must | The extension runs independently on each device; F4 needs a key to work |
 | F9 | Undo water log, with the amount per water reminder recalculated after every add or remove | Must | Mistakes in the water log must be fixable, and the remaining drinks should spread the rest of the goal over the day |
 | F10 | Mood check-ins: rate mood 1-5 at 3 checkpoints a day, see the daily average and the trend | Should | Supports mental health (OBJ-4) with more than one data point a day |
+| F12 | Task countdown: countdown clock, pause and resume, done tasks crossed out, redo, and a list for overdue or undated tasks | Should | Lets the user pause work for a break and see what is done today |
 | F11 | Task quick-win sorting: sort tasks by quadrant, then estimate, then due date; label quick wins | Should | Helps the user pick short tasks that fit between breaks |
 
 **Out of scope (this version):**
@@ -159,7 +160,7 @@ Scope is ranked with MoSCoW so the health promise ships first: reminders and the
 | --- | --- | --- |
 | BR-20 | The user can add a task with a time estimate in minutes, hours or days. | Should (moved up from Could: F2a needs it) |
 | BR-21 | The user marks each task urgent or not and important or not; the system places it in an Eisenhower quadrant (RU-10). | Could |
-| BR-22 | The user can start a task timer; when time on a task passes its estimate, the system suggests a break. The timer starts only when the user presses Start. | Should |
+| BR-22 | The user can start a task timer; when time on a task passes its estimate, the system suggests a break. The timer starts only when the user presses Start. Since v0.5 the timer is a countdown that can be paused (BR-51, BR-52). | Should |
 | BR-23 | The user can mark a task done. | Should (moved up from Could: the summary counts tasks done) |
 
 **F6 Personal greeting (Could)**
@@ -213,8 +214,18 @@ Scope is ranked with MoSCoW so the health promise ships first: reminders and the
 | --- | --- | --- |
 | BR-47 | Each task has a time estimate (in minutes, hours or days, as in BR-20) plus urgent and important (yes/no), which give its Eisenhower quadrant (RU-10). For sorting and the Quick-win label, the estimate is converted to minutes (1 hour = 60 min, 1 day = 480 min, RU-14). | Should |
 | BR-48 | Each task can have an optional due date (date only, no time). | Should |
-| BR-49 | Tasks stay in the four quadrant boxes (RU-10), in the order Q1, Q2, Q3, Q4; inside each box they are sorted by RU-30. | Should |
+| BR-49 | Tasks stay in the four quadrant boxes (RU-10), in the order Q1, Q2, Q3, Q4; inside each box they are sorted by RU-30. Since v0.5, unfinished tasks that are overdue or have no due date move to a list below the boxes (BR-55). | Should |
 | BR-50 | Tasks with an estimate of 15 minutes or less are labelled "Quick win" (RU-31). | Should |
+
+**F12 Task countdown, pause, done and redo (Should)**
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| BR-51 | When the user starts a task, a countdown clock shows the time left of its estimate (e.g. 30:00 down to 0:00). At 0:00 the clock turns warm-coloured and counts up as "+m:ss over" (RU-32). | Should |
+| BR-52 | The user can pause and resume a running task (e.g. to take a break). Only one task runs at a time: starting a task pauses the one that is running (RU-33). | Should |
+| BR-53 | A finished task stays visible, crossed out, at the bottom of its quadrant box until midnight, and still counts as done in the summary (RU-34). | Should |
+| BR-54 | The user can **Redo** a finished task: it starts fresh (RU-35). | Should |
+| BR-55 | The quadrant boxes show unfinished tasks whose due date is today or later. Unfinished tasks that are overdue or have no due date are shown in a list **"Overdue or no due date"** below the boxes (RU-36). | Should |
 
 ## 8. Non-functional requirements
 
@@ -274,13 +285,13 @@ Example: 60 kg gives 2,100 ml a day. Only the daily goal is suggested; the user 
 | **Urgent** | Q1 Do first | Q3 Delegate or keep short |
 | **Not urgent** | Q2 Schedule | Q4 Drop or do later |
 
-A task's quadrant comes only from the two yes/no flags the user sets. Tasks are shown in four boxes laid out like the matrix above (one box per quadrant). Inside each box, tasks are sorted by RU-30.
+A task's quadrant comes only from the two yes/no flags the user sets. Tasks are shown in four boxes laid out like the matrix above (one box per quadrant). Inside each box, tasks are sorted by RU-30. Since v0.5, the boxes hold unfinished tasks due today or later plus today's finished tasks (crossed out, at the bottom); overdue and undated unfinished tasks are listed below the boxes (RU-36).
 
 **Task and break link**
 
 | ID | Rule | Source |
 | --- | --- | --- |
-| RU-13 | When time on a task passes its estimate, the system suggests a stand-up or look-away break once, then again every 30 minutes while the task runs. | Review |
+| RU-13 | When time on a task passes its estimate, the system suggests a stand-up or look-away break once, then again every 30 minutes while the task runs. Since v0.5, "time on a task" means running time only: paused time does not count and no suggestions come while a task is paused (RU-33). | Review |
 | RU-14 | Estimates in days count as 8 working hours per day. | Draft |
 
 **Day and data**
@@ -328,6 +339,16 @@ A task's quadrant comes only from the two yes/no flags the user sets. Tasks are 
 | --- | --- |
 | RU-30 | **Sort order:** quadrant first (Q1, then Q2, then Q3, then Q4, one box each), then estimate in minutes from shortest to longest, then due date from earliest to latest (tasks without a due date come after tasks with one), then the order the tasks were added (earliest first). |
 | RU-31 | A task with an estimate of **15 minutes or less** (after converting to minutes, BR-47) is labelled "Quick win". |
+
+**Task countdown (F12)**
+
+| ID | Rule |
+| --- | --- |
+| RU-32 | **Countdown** = estimate in minutes (BR-47) − running time (paused time excluded). When it reaches 0:00, the clock shows "+m:ss over" and the break suggestion follows RU-13. |
+| RU-33 | **Pause / resume:** pausing stops the clock and the break suggestions; resume continues from where it stopped. Only one task runs at a time; starting a task pauses the running one. |
+| RU-34 | **Done tasks** are shown crossed out at the bottom of their quadrant box until 00:00 (RU-15), then hidden. They count in "tasks done" for the day they were finished (BR-16). |
+| RU-35 | **Redo:** the task is no longer done; its clock resets to the full estimate (not started, no running time). If it was finished today, today's "tasks done" count goes down by 1; finishing it again counts again. |
+| RU-36 | **List below the boxes ("Overdue or no due date"):** unfinished tasks whose due date is before today come first (oldest due date first), then unfinished tasks with no due date. Within each group, tasks follow RU-30 (quadrant, then estimate, then order added). Each task shows its quadrant. A task due today is not overdue. |
 
 ## 10. Assumptions, constraints and dependencies
 
@@ -415,3 +436,4 @@ A task's quadrant comes only from the two yes/no flags the user sets. Tasks are 
 | 0.2 | 2026-12-11 | Added Evelyn's decisions from the Q&A: starter reminders and defaults (BR-01), countdown (BR-02), notification buttons (BR-04), several quiet-hour windows (BR-06), water defaults (BR-08), milestone cheer-up notes (BR-10), weight optional (BR-11), note after Done only (BR-13), custom names never sent (BR-15), note language setting (new BR-35), 7-day view confirmed (BR-17), mood check (new BR-36), BR-20 and BR-23 moved to Should, timer starts on Start (BR-22). Rules updated: RU-01 to RU-06, RU-07 (goal only, no limits), RU-08 (user-set period, min 20), RU-10 (four boxes), RU-11, RU-15 (keep 7 days). NFR-04 and NFR-08 clarified. Stakeholder line no longer mentions a proxy. Open questions answered. Later the same day: OBJ-2 target set to 5 of 7 days a week (matches the executive summary); BR-35 and BR-36 confirmed as Should. Reviewers set to Evelyn's friends and colleagues. |
 | 0.3 | 2026-12-11 | New BR-37 (log a drink by hand: + amount per drink, or type an amount; Should) and RU-23 (manual drink restarts the water cycle, answers a waiting water reminder as Done, milestone cheer-up note in the popup). |
 | 0.4 | 2026-12-11 | New features F9 undo water log (Must; BR-38 to BR-40, RU-24, RU-25), F10 mood check-ins (Should; BR-41 to BR-46, RU-26 to RU-29) and F11 task quick-win sorting (Should; BR-47 to BR-50, RU-30, RU-31), with Evelyn's answers to Q-A1 to Q-C4. Changed: BR-36 replaced by the check-ins; OBJ-4 uses the check-in average; BR-08, BR-09, RU-01 and RU-23 updated for the calculated water amount and the − button; BR-15, NFR-02 and RU-11 now allow today's latest mood (number 1-5) in the AI context; NFR-01 lists mood data; RU-10 sorts inside each box. |
+| 0.5 | 2026-12-11 | New feature F12 task countdown (Should; BR-51 to BR-55, RU-32 to RU-36): countdown clock with "over" time, pause/resume (one task at a time), done tasks crossed out until midnight, Redo, and an "Overdue or no due date" list below the boxes. Changed: BR-22 and RU-13 (running time only, no suggestions while paused), BR-49 and RU-10 text. Replaces the Q25a decision of no Pause. |

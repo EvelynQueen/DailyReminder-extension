@@ -2,17 +2,22 @@ import { useEffect, useState } from "react";
 import {
   QUADRANT_LABEL,
   QUICK_WIN_MAX_MIN,
-  elapsedMs,
+  countdownMs,
   estimateMinutes,
-  groupByQuadrant,
-  isOverEstimate,
+  finishTask,
+  isPaused,
   isQuickWin,
   isRunning,
   isValidDueDate,
+  pauseTask,
+  quadrant,
+  redoTask,
+  startTask,
+  taskBoard,
   validateTask,
   type Quadrant,
 } from "../lib/tasks";
-import { MINUTE_MS, newId } from "../lib/time";
+import { dayKey, newId } from "../lib/time";
 import type { EstimateUnit, Task } from "../lib/types";
 import { Button, Icon, Problems, ScreenBody, ScreenHeader, Section, inputClass } from "./ui";
 import { useStored } from "./useStored";
@@ -31,26 +36,40 @@ const BOX_STYLE: Record<Quadrant, { box: string; sub: string; ring: string; hint
 /** BR-48: "2026-12-14" -> "Dec 14". */
 const formatDue = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
-const clock = (ms: number) => {
-  const mins = Math.floor(ms / MINUTE_MS);
-  return `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, "0")}`;
+/** RU-32: 25:30, 1:05:00; "over" time is shown with a + by the caller. */
+const clockText = (ms: number) => {
+  const total = Math.floor(Math.abs(ms) / 1000);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
 };
 
 // Design 1d "Tasks": add a task with an estimate (BR-20), urgent / important flags (BR-21, RU-10),
-// Start timer and break suggestion (BR-22, RU-13), mark done (BR-23). Four quadrant boxes (RU-10),
-// sorted inside each box (BR-49, RU-30), with due dates (BR-48) and "Quick win" labels (BR-50, RU-31).
+// sorted inside each box (BR-49, RU-30), due dates (BR-48), "Quick win" (BR-50, RU-31).
+// F12: countdown (BR-51, RU-32), pause / resume, one task at a time (BR-52, RU-33), done tasks crossed out
+// until midnight (BR-53, RU-34), Redo (BR-54, RU-35), "Overdue or no due date" list (BR-55, RU-36).
 export function TasksTab() {
   const [tasks, saveTasks] = useStored("tasks", []);
   const [adding, setAdding] = useState(false);
   const [now, setNow] = useState(Date.now());
+  const anyRunning = tasks.some(isRunning);
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 30_000);
+    const t = setInterval(() => setNow(Date.now()), anyRunning ? 1000 : 30_000);
     return () => clearInterval(t);
-  }, []);
+  }, [anyRunning]);
 
   const update = (task: Task) => saveTasks(tasks.map((t) => (t.id === task.id ? task : t)));
-  const groups = groupByQuadrant(tasks);
-  const running = tasks.filter(isRunning);
+  const actions: RowActions = {
+    start: (t) => void saveTasks(startTask(tasks, t.id, Date.now())),
+    pause: (t) => void update(pauseTask(t, Date.now())),
+    done: (t) => void update(finishTask(t, Date.now())),
+    redo: (t) => void update(redoTask(t)),
+  };
+  const today = dayKey(new Date(now));
+  const board = taskBoard(tasks, today);
+  // Running first, then paused tasks.
+  const active = tasks.filter((t) => isRunning(t) || isPaused(t)).sort((a, b) => Number(isRunning(b)) - Number(isRunning(a)));
 
   return (
     <>
@@ -73,94 +92,172 @@ export function TasksTab() {
           />
         )}
 
-        {running.map((t) => (
-          <RunningCard key={t.id} task={t} now={now} onDone={() => void update({ ...t, doneAt: Date.now() })} />
+        {active.map((t) => (
+          <ClockCard key={t.id} task={t} now={now} actions={actions} />
         ))}
 
         <div className="grid grid-cols-2 gap-2">
-          {(Object.keys(groups) as Quadrant[]).map((q) => {
+          {(Object.keys(board.boxes) as Quadrant[]).map((q) => {
             const s = BOX_STYLE[q];
+            const box = board.boxes[q];
             return (
               <section key={q} aria-label={`${q} ${QUADRANT_LABEL[q]}`} className={`flex min-h-[110px] flex-col gap-2 rounded-row p-2.5 ${s.box}`}>
                 <div>
                   <h2 className="font-display text-[15px] font-semibold leading-tight">{QUADRANT_LABEL[q]}</h2>
                   <p className={`text-[11px] font-bold ${s.sub}`}>{s.hint}</p>
                 </div>
-                {groups[q].length === 0 && <p className="text-xs text-muted">No tasks</p>}
-                {groups[q].map((t) => (
-                  <div key={t.id} className="flex items-start gap-1.5 text-[13px] leading-snug">
-                    <button
-                      type="button"
-                      onClick={() => void update({ ...t, doneAt: Date.now() })}
-                      aria-label={`Mark ${t.title} done`}
-                      className={`mt-px h-3.5 w-3.5 shrink-0 rounded-full border-2 ${s.ring} hover:bg-white`}
-                    />
-                    <span className="min-w-0 flex-1 break-words">
-                      {t.title}
-                      {isRunning(t) && <Icon name="timer" fill className={`ml-1 align-[-2px] text-[14px] ${s.sub}`} />}
-                      {(isQuickWin(t) || t.dueDate) && (
-                        <span className="mt-0.5 flex flex-wrap items-center gap-1">
-                          {/* BR-50 / RU-31 */}
-                          {isQuickWin(t) && (
-                            <span className="inline-flex items-center gap-0.5 rounded-pill bg-good-bg px-1.5 py-px text-[10px] font-extrabold text-good-strong">
-                              <Icon name="bolt" fill className="text-[12px]" />
-                              Quick win
-                            </span>
-                          )}
-                          {/* BR-48 */}
-                          {t.dueDate && <span className={`text-[10px] font-bold ${s.sub}`}>Due {formatDue(t.dueDate)}</span>}
-                        </span>
-                      )}
-                    </span>
-                    {t.startedAt === null && (
-                      <button
-                        type="button"
-                        onClick={() => void update({ ...t, startedAt: Date.now() })}
-                        aria-label={`Start ${t.title}`}
-                        className={`grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white/70 ${s.sub}`}
-                      >
-                        <Icon name="play_arrow" fill className="text-[16px]" />
-                      </button>
-                    )}
-                    <span className={`shrink-0 text-[11px] font-extrabold ${s.sub}`}>
-                      {t.estimateValue}
-                      {UNIT_SHORT[t.estimateUnit]}
-                    </span>
-                  </div>
+                {box.open.length === 0 && box.done.length === 0 && <p className="text-xs text-muted">No tasks</p>}
+                {box.open.map((t) => (
+                  <TaskRow key={t.id} task={t} q={q} today={today} actions={actions} />
+                ))}
+                {box.done.map((t) => (
+                  <DoneRow key={t.id} task={t} q={q} actions={actions} />
                 ))}
               </section>
             );
           })}
         </div>
+
+        {/* BR-55 / RU-36 */}
+        {board.below.length > 0 && (
+          <section aria-labelledby="below-title" className="flex flex-col gap-2 rounded-card bg-surface p-3 shadow-line">
+            <h2 id="below-title" className="font-display text-[15px] font-semibold">Overdue or no due date</h2>
+            {board.below.map((t) => (
+              <TaskRow key={t.id} task={t} q={quadrant(t.urgent, t.important)} today={today} actions={actions} showQuadrant />
+            ))}
+          </section>
+        )}
       </ScreenBody>
     </>
   );
 }
 
-// BR-22 / RU-13: a running task, with the over-estimate hint. Done = BR-23.
-function RunningCard({ task, now, onDone }: { task: Task; now: number; onDone: () => void }) {
-  const elapsed = elapsedMs(task, now);
-  const over = isOverEstimate(task, now);
-  const overBy = Math.floor(elapsed / MINUTE_MS) - estimateMinutes(task.estimateValue, task.estimateUnit);
+interface RowActions {
+  start: (t: Task) => void;
+  pause: (t: Task) => void;
+  done: (t: Task) => void;
+  redo: (t: Task) => void;
+}
+
+// One unfinished task in a box or in the list below.
+function TaskRow({ task: t, q, today, actions, showQuadrant = false }: { task: Task; q: Quadrant; today: string; actions: RowActions; showQuadrant?: boolean }) {
+  const s = BOX_STYLE[q];
+  const overdue = !!t.dueDate && t.dueDate < today;
   return (
-    <section aria-label={`Running: ${task.title}`} className="flex flex-col gap-2.5 rounded-[20px] bg-run-bg p-3.5">
+    <div className="flex items-start gap-1.5 text-[13px] leading-snug">
+      <button
+        type="button"
+        onClick={() => actions.done(t)}
+        aria-label={`Mark ${t.title} done`}
+        className={`mt-px h-3.5 w-3.5 shrink-0 rounded-full border-2 ${s.ring} hover:bg-white`}
+      />
+      <span className="min-w-0 flex-1 break-words">
+        {t.title}
+        {isRunning(t) && <Icon name="timer" fill className={`ml-1 align-[-2px] text-[14px] ${s.sub}`} />}
+        {isPaused(t) && <Icon name="pause_circle" fill className={`ml-1 align-[-2px] text-[14px] ${s.sub}`} />}
+        {(showQuadrant || isQuickWin(t) || t.dueDate) && (
+          <span className="mt-0.5 flex flex-wrap items-center gap-1">
+            {showQuadrant && <span className={`rounded-pill px-1.5 py-px text-[10px] font-extrabold ${s.box} ${s.sub}`}>{q} · {QUADRANT_LABEL[q]}</span>}
+            {/* BR-50 / RU-31 */}
+            {isQuickWin(t) && (
+              <span className="inline-flex items-center gap-0.5 rounded-pill bg-good-bg px-1.5 py-px text-[10px] font-extrabold text-good-strong">
+                <Icon name="bolt" fill className="text-[12px]" />
+                Quick win
+              </span>
+            )}
+            {/* BR-48 / RU-36 */}
+            {t.dueDate && (
+              <span className={`text-[10px] font-bold ${overdue ? "text-warm-label" : s.sub}`}>
+                {overdue ? "Overdue · " : "Due "}
+                {formatDue(t.dueDate)}
+              </span>
+            )}
+          </span>
+        )}
+      </span>
+      {!isRunning(t) && (
+        <button
+          type="button"
+          onClick={() => actions.start(t)}
+          aria-label={`${isPaused(t) ? "Resume" : "Start"} ${t.title}`}
+          className={`grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white/70 ${s.sub}`}
+        >
+          <Icon name="play_arrow" fill className="text-[16px]" />
+        </button>
+      )}
+      <span className={`shrink-0 text-[11px] font-extrabold ${s.sub}`}>
+        {t.estimateValue}
+        {UNIT_SHORT[t.estimateUnit]}
+      </span>
+    </div>
+  );
+}
+
+// BR-53 / BR-54: a task finished today, crossed out, with Redo.
+function DoneRow({ task: t, q, actions }: { task: Task; q: Quadrant; actions: RowActions }) {
+  const s = BOX_STYLE[q];
+  return (
+    <div className="flex items-start gap-1.5 text-[13px] leading-snug">
+      <Icon name="check_circle" fill className={`mt-px text-[15px] ${s.sub}`} />
+      <span className="min-w-0 flex-1 break-words text-muted line-through">
+        {t.title}
+        <span className="sr-only"> (done)</span>
+      </span>
+      <button
+        type="button"
+        onClick={() => actions.redo(t)}
+        aria-label={`Redo ${t.title}`}
+        className={`flex h-5 shrink-0 items-center gap-0.5 rounded-pill bg-white/70 px-1.5 text-[10px] font-extrabold ${s.sub}`}
+      >
+        <Icon name="replay" className="text-[13px]" />
+        Redo
+      </button>
+    </div>
+  );
+}
+
+// BR-51 / BR-52 / RU-32 / RU-33: countdown clock for a running or paused task, with Pause / Resume and Mark done.
+function ClockCard({ task, now, actions }: { task: Task; now: number; actions: RowActions }) {
+  const left = countdownMs(task, now);
+  const over = left < 0;
+  const running = isRunning(task);
+  const text = over ? `+${clockText(left)}` : clockText(left);
+  return (
+    <section aria-label={`${running ? "Running" : "Paused"}: ${task.title}`} className={`flex flex-col gap-2.5 rounded-[20px] p-3.5 ${over ? "bg-run-bg" : "bg-q2"}`}>
       <div className="flex items-start gap-2.5">
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-warm-label">Running</p>
+          <p className={`text-[11px] font-extrabold uppercase tracking-[0.06em] ${over ? "text-warm-label" : "text-deep"}`}>{running ? "Running" : "Paused"}</p>
           <p className="mt-0.5 text-base font-extrabold">{task.title}</p>
-          <p className="mt-0.5 text-xs text-warm-ink">
+          <p className={`mt-0.5 text-xs ${over ? "text-warm-ink" : "text-ink-2"}`}>
             Estimate {task.estimateValue} {UNIT_LABEL[task.estimateUnit]}
-            {over ? ` · over by ${overBy} min, time for a break` : ""}
+            {over ? " · over time, time for a break" : ""}
           </p>
         </div>
-        <p className="font-display text-[30px] font-semibold leading-none text-warm-ink" aria-label={`${clock(elapsed)} so far`}>
-          {clock(elapsed)}
-        </p>
+        <div className="text-right">
+          <p role="timer" aria-live="off" className={`font-display text-[30px] font-semibold leading-none ${over ? "text-warm-ink" : "text-deep"}`}>
+            {text}
+          </p>
+          <p className={`mt-1 text-[11px] font-bold ${over ? "text-warm-ink" : "text-ink-2"}`}>{over ? "over" : "left"}</p>
+        </div>
       </div>
-      <button type="button" onClick={onDone} className="flex h-[38px] items-center justify-center gap-1.5 rounded-tile bg-run-button text-[13px] font-extrabold text-run-on">
-        <Icon name="task_alt" fill className="text-[18px]" />
-        Mark done
-      </button>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => (running ? actions.pause(task) : actions.start(task))}
+          className="flex h-[38px] flex-1 items-center justify-center gap-1.5 rounded-tile bg-surface text-[13px] font-extrabold text-ink"
+        >
+          <Icon name={running ? "pause" : "play_arrow"} fill className="text-[18px]" />
+          {running ? "Pause" : "Resume"}
+        </button>
+        <button
+          type="button"
+          onClick={() => actions.done(task)}
+          className={`flex h-[38px] flex-1 items-center justify-center gap-1.5 rounded-tile text-[13px] font-extrabold ${over ? "bg-run-button text-run-on" : "bg-sky text-on-sky"}`}
+        >
+          <Icon name="task_alt" fill className="text-[18px]" />
+          Mark done
+        </button>
+      </div>
     </section>
   );
 }

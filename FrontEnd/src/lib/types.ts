@@ -115,6 +115,10 @@ export interface Task {
   doneAt: number | null;
   /** BR-48: optional due date, date only ("YYYY-MM-DD"). Missing in tasks saved before v0.4. */
   dueDate?: string | null;
+  /** RU-32 / RU-33: running time saved before the current run (ms). Missing in tasks saved before v0.5. */
+  runMs?: number;
+  /** RU-33: when the current run started; null = paused or not running. Missing in tasks saved before v0.5. */
+  runningSince?: number | null;
 }
 
 export interface Quote {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { QUICK_WIN_MAX_MIN, estimateInMinutes, estimateMinutes, groupByQuadrant, isOverEstimate, isQuickWin, isValidDueDate, nextBreakSuggestionAt, quadrant, sortInBox, validateTask } from "../src/lib/tasks";
+import { QUICK_WIN_MAX_MIN, countdownMs, elapsedMs, estimateInMinutes, estimateMinutes, finishTask, groupByQuadrant, isOverEstimate, isPaused, isQuickWin, isRunning, isValidDueDate, nextBreakSuggestionAt, pauseTask, quadrant, redoTask, sortInBox, startTask, taskBoard, validateTask } from "../src/lib/tasks";
+import { tasksDoneOn } from "../src/lib/day";
 import { DEFAULT_QUOTE_PERIOD_MIN, MIN_QUOTE_PERIOD_MIN, canShowQuote, isValidQuotePeriod, pickNextQuote } from "../src/lib/quotes";
 import type { Quote, Task } from "../src/lib/types";
 
@@ -141,5 +142,94 @@ describe("F11 task quick-win sorting", () => {
     expect(isQuickWin(t("a", { estimateValue: 15 }))).toBe(true);
     expect(isQuickWin(t("b", { estimateValue: 16 }))).toBe(false);
     expect(isQuickWin(t("c", { estimateValue: 1, estimateUnit: "h" }))).toBe(false);
+  });
+});
+
+describe("F12 task countdown, pause, done and redo", () => {
+  const fresh = (id: string, over: Partial<Task> = {}): Task => task({ id, title: id, startedAt: null, ...over });
+  const today = "2026-12-11";
+
+  it("RU-32 / BR-51 the countdown is the estimate minus running time; below 0 means over", () => {
+    const started = startTask([fresh("a")], "a", t0)[0]; // 30 min estimate
+    expect(countdownMs(started, t0 + 10 * M)).toBe(20 * M);
+    expect(countdownMs(started, t0 + 35 * M)).toBe(-5 * M);
+  });
+
+  it("RU-33 / BR-52 pausing stops the clock; resume continues from where it stopped", () => {
+    let t = startTask([fresh("a")], "a", t0)[0];
+    t = pauseTask(t, t0 + 10 * M);
+    expect(isPaused(t)).toBe(true);
+    expect(elapsedMs(t, t0 + 50 * M)).toBe(10 * M); // paused time is not counted
+    t = startTask([t], "a", t0 + 50 * M)[0];
+    expect(isRunning(t)).toBe(true);
+    expect(elapsedMs(t, t0 + 55 * M)).toBe(15 * M);
+  });
+
+  it("RU-33 / RU-13 no break suggestions while paused; after resume they follow running time", () => {
+    let t = startTask([fresh("a")], "a", t0)[0];
+    t = pauseTask(t, t0 + 10 * M);
+    expect(nextBreakSuggestionAt(t, t0 + 20 * M)).toBeNull();
+    t = startTask([t], "a", t0 + 60 * M)[0]; // 20 min of the estimate left
+    expect(nextBreakSuggestionAt(t, t0 + 60 * M)).toBe(t0 + 80 * M);
+    expect(nextBreakSuggestionAt(t, t0 + 80 * M)).toBe(t0 + 110 * M); // then every 30 min of running time
+  });
+
+  it("RU-33 only one task runs at a time: starting another pauses the running one", () => {
+    let list = startTask([fresh("a"), fresh("b")], "a", t0);
+    list = startTask(list, "b", t0 + 5 * M);
+    expect(isPaused(list[0])).toBe(true);
+    expect(elapsedMs(list[0], t0 + 20 * M)).toBe(5 * M);
+    expect(isRunning(list[1])).toBe(true);
+  });
+
+  it("RU-34 / BR-53 a finished task stays crossed out in its box until midnight, and counts as done today", () => {
+    const doneToday = finishTask(startTask([fresh("a", { dueDate: today })], "a", t0)[0], t0 + 20 * M);
+    const doneYesterday = fresh("b", { doneAt: new Date(2026, 11, 10, 15).getTime() });
+    const board = taskBoard([doneToday, doneYesterday], today);
+    expect(board.boxes.Q4.done.map((x) => x.id)).toEqual(["a"]);
+    expect(board.boxes.Q4.open).toEqual([]);
+    expect(board.below).toEqual([]);
+    expect(tasksDoneOn([doneToday, doneYesterday], today)).toBe(1);
+  });
+
+  it("RU-35 / BR-54 Redo starts fresh and today's tasks-done count goes down by 1", () => {
+    const done = finishTask(startTask([fresh("a")], "a", t0)[0], t0 + 20 * M);
+    expect(tasksDoneOn([done], today)).toBe(1);
+    const again = redoTask(done);
+    expect(again.doneAt).toBeNull();
+    expect(again.startedAt).toBeNull();
+    expect(countdownMs(again, t0 + 60 * M)).toBe(30 * M); // full estimate, not started
+    expect(tasksDoneOn([again], today)).toBe(0);
+    expect(tasksDoneOn([finishTask(startTask([again], "a", t0 + 61 * M)[0], t0 + 70 * M)], today)).toBe(1);
+  });
+
+  it("RU-36 / BR-55 boxes hold tasks due today or later; overdue then undated tasks go to the list below", () => {
+    const board = taskBoard(
+      [
+        fresh("undated", { urgent: true, important: true }),
+        fresh("due-today", { dueDate: today, urgent: true, important: true }),
+        fresh("late-recent", { dueDate: "2026-12-10" }),
+        fresh("late-old", { dueDate: "2026-12-01" }),
+        fresh("future", { dueDate: "2026-12-20", important: true }),
+      ],
+      today,
+    );
+    expect(board.boxes.Q1.open.map((x) => x.id)).toEqual(["due-today"]);
+    expect(board.boxes.Q2.open.map((x) => x.id)).toEqual(["future"]);
+    expect(board.below.map((x) => x.id)).toEqual(["late-old", "late-recent", "undated"]);
+  });
+
+  it("RU-36 inside the list below, each group follows RU-30 (quadrant, then estimate, then order added)", () => {
+    const board = taskBoard(
+      [fresh("q4-short", { estimateValue: 10 }), fresh("q1-long", { urgent: true, important: true, estimateValue: 60 }), fresh("q1-short", { urgent: true, important: true, estimateValue: 5 })],
+      today,
+    );
+    expect(board.below.map((x) => x.id)).toEqual(["q1-short", "q1-long", "q4-short"]);
+  });
+
+  it("RU-32 tasks saved before v0.5 (start time only) still work: running since they started", () => {
+    const old = task(); // startedAt t0, no pause data
+    expect(isRunning(old)).toBe(true);
+    expect(countdownMs(old, t0 + 10 * M)).toBe(20 * M);
   });
 });
