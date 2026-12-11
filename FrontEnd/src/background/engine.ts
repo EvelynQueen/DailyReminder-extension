@@ -13,7 +13,7 @@ import {
   latestMood,
 } from "../lib/mood";
 import { ALIVE_EVERY_MIN, dropWaitingReminders, pauseTasksAtClose, wasClosed } from "../lib/chromeClosed";
-import { isQuiet, quietEndsAt } from "../lib/quietHours";
+import { dropExpiredQuietWindows, isQuiet, quietEndsAt } from "../lib/quietHours";
 import { canShowQuote, pickNextQuote } from "../lib/quotes";
 import {
   answerWithManualDrink,
@@ -88,6 +88,9 @@ async function ensureToday(now = Date.now()): Promise<DayRecord> {
   if (r.rolled) {
     await setItem("today", r.today);
     await setItem("history", r.history);
+    // RU-47: "Only today" quiet windows from an earlier day are deleted when the day rolls over.
+    const quietWindows = dropExpiredQuietWindows(settings.quietWindows, r.today.date);
+    if (quietWindows.length !== settings.quietWindows.length && (await getItem("settings"))) await setItem("settings", { ...settings, quietWindows });
   }
   return r.today;
 }
@@ -387,7 +390,8 @@ async function handleSnoozeReturn(occId: string): Promise<void> {
   if (!occ) return;
   const now = Date.now();
   const settings = await loadSettings();
-  if (decideSnoozeReturn(now, settings.quietWindows, tourOpen()) === "drop") {
+  const reminder = (await loadReminders()).find((r) => r.id === occ.reminderId); // RU-46: its active hours
+  if (decideSnoozeReturn(now, settings.quietWindows, tourOpen(), reminder) === "drop") {
     delete occs[occId];
     await setItem("occurrences", occs);
     return;

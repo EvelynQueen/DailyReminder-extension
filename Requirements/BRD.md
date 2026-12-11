@@ -17,7 +17,7 @@ DailyReminder promises **healthy breaks that keep you productive**: a Chrome ext
 | --- | --- |
 | Project | DailyReminder (Chrome extension) |
 | Author / BA | Evelyn |
-| Version | 0.8 (rate a missed mood check-in or change a rating until midnight; approved by Evelyn) |
+| Version | 0.9 (F19 30-day water log, F20 active hours, F21 today-only quiet hours, F22 tasks per day and week, F1b weight + height formula; approved by Evelyn) |
 | Date | 2026-12-11 |
 | Reviewers | Evelyn's friends and colleagues (also the UAT testers) |
 | Status | Draft |
@@ -92,6 +92,10 @@ Scope is ranked with MoSCoW so the health promise ships first: reminders and the
 | F16 | Cheer-up note when a task is finished | Should | Rewards finishing work and supports mood (OBJ-4) |
 | F17 | Stop all counting and reminders while Chrome is fully closed | Must | Time away from Chrome must not run task clocks or hurt the summary |
 | F18 | Short task names (first 3 words) with a details panel | Should | Keeps the task boxes readable; details and actions are one click away |
+| F19 | Water log for the past 30 days (7 shown by default), with a star on days the goal was hit | Should | Shows hydration habits over time (OBJ-2) |
+| F20 | Active hours per reminder (e.g. 08:00 to 20:00) | Should | Reminders only during the hours the user wants them |
+| F21 | Today-only quiet hours, deleted at midnight | Should | A one-off quiet time (e.g. a meeting) without editing the daily windows |
+| F22 | Tasks done per day and per week | Should | Shows productivity over time (OBJ-3) |
 
 **Out of scope (this version):**
 
@@ -122,7 +126,7 @@ Scope is ranked with MoSCoW so the health promise ships first: reminders and the
 | BR-03 | The user can turn each reminder on or off and edit it at any time. | Must | Draft |
 | BR-04 | When a reminder fires, the centred pop-up window (BR-57) shows three buttons: **Start break** (= Done, RU-01), **Snooze** (RU-02) and **Skip** (RU-04). Closing the window (X) = Skip. Start break shows the countdown; when it ends, a Done button shows the note (BR-13). *(Changed in v0.6: was a corner notification with two buttons.)* | Must | Review |
 | BR-05 | A reminder with no response is recorded as Missed (see rule RU-03). | Must | Review |
-| BR-06 | The user can set quiet hours when no reminders or quotes appear. The user can add several windows; each repeats every day or on chosen weekdays. There are no default quiet hours. | Must | Review |
+| BR-06 | The user can set quiet hours when no reminders or quotes appear. The user can add several windows; each repeats every day, on chosen weekdays, or only today (BR-67). There are no default quiet hours. | Must | Review |
 | BR-07 | The system never shows more than the maximum reminders per hour (RU-05). | Must | Review |
 
 **F1a / F1b Water tracking (Must / Should)**
@@ -132,9 +136,27 @@ Scope is ranked with MoSCoW so the health promise ships first: reminders and the
 | BR-08 | The user sets an amount per drink (ml) and a daily water goal (ml). Defaults: goal 2,000 ml, 250 ml per drink. The amount per drink is the default for the + and − buttons (BR-37, BR-38) and the fallback amount for water reminders (RU-24). | Must |
 | BR-09 | Each Done on a water reminder adds the amount per water reminder (RU-24) to today's total. | Must |
 | BR-10 | When today's total first reaches 1/4, 1/3 and 1/2 of the goal, and the full goal, the user sees a cheer-up note (each milestone once a day). With a working API key the note is written by AI; otherwise the user's own cheer-up message is shown (set in water settings), or a built-in note if they left it empty. | Must |
-| BR-11 | The user can ask for a recommended daily goal from body weight (RU-07) and override it. Weight is optional, but the Recommend button only works once a weight is entered. Without a weight, the goal stays as the user set it (default 2,000 ml). | Should |
+| BR-11 | The user can ask for a recommended daily goal from body weight and height (RU-07) and override it. Weight (kg) and height (cm) are optional, but the Recommend button only works once both are entered. Without them, the goal stays as the user set it (default 2,000 ml). Height, like weight, is stored only on the device and never sent to the AI (BR-15, NFR-01). *(Changed in v0.9: height added.)* | Should |
 | BR-12 | The recommendation is shown with a health disclaimer. | Should |
 | BR-37 | The user can log a drink by hand on the Today screen: a "+ [amount per drink]" button adds the amount per drink, and a field lets the user type a different amount (whole ml, more than 0). It adds to today's water total only and is not counted as a Done break, except as described in RU-23. | Should |
+
+**F19 Water log, 30 days (Should)**
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| BR-65 | The Summary screen has a "Water log" card: one row per day, newest first, for up to 30 days (today included): date, ml drunk / that day's goal, and ⭐ if the goal was hit (RU-45). 7 days are shown by default; "Show 30 days" expands the list and "Show less" collapses it. Days with no saved data are not listed. | Should |
+
+**F20 Active hours per reminder (Should)**
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| BR-66 | Each reminder can have optional active hours "from → to" (e.g. 08:00 → 20:00), set in its edit form. Start must be before end (same day); they apply every day. Empty = all day (RU-46). | Should |
+
+**F21 Today-only quiet hours (Should)**
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| BR-67 | A quiet-hours window can repeat "Every day", "Chosen weekdays" or **"Only today"**. An "Only today" window shows a "Today only" label and is deleted automatically at midnight (RU-47). | Should |
 
 **F4 AI-suggested note (Must)**
 
@@ -151,6 +173,7 @@ Scope is ranked with MoSCoW so the health promise ships first: reminders and the
 | --- | --- | --- |
 | BR-16 | The user can see a daily summary: reminders done, snoozed, skipped and missed; water total vs goal; tasks done. | Should |
 | BR-17 | The summary also shows the last 7 days. | Could |
+| BR-68 | The Summary screen has a "Tasks done" card: today, this week (Monday to today), last week (the Monday-Sunday before), and this week's count for each day Monday to Sunday (RU-48). *(F22, new in v0.9.)* | Should |
 | BR-36 | ~~At the end of the day the user can rate their mood or energy from 1 to 5 in the daily summary (feeds OBJ-4).~~ **Replaced in v0.4** by the mood check-ins (BR-41 to BR-46). | — |
 
 **F3 Personal quotes (Could, light)**
@@ -307,7 +330,13 @@ Business rules are the exact policies the product must follow. Numbers marked \[
 \text{Daily goal (ml)} = 35 \times \text{body weight (kg)}
 ```
 
-Example: 60 kg gives 2,100 ml a day. Only the daily goal is suggested; the user sets the amount per drink themselves. The user can override the suggested goal. There are no minimum or maximum limits on weight or goal. The app shows this disclaimer: *"This is a general estimate, not medical advice. Needs change with health, activity and weather. Ask a doctor if you have a medical condition."*&#32;
+**Changed in v0.9 (Evelyn's choice): body surface area method, using weight and height.**
+
+```latex
+	ext{BSA (m}^2	ext{)} = sqrt{rac{	ext{height (cm)} 	imes 	ext{weight (kg)}}{3600}} qquad 	ext{Daily goal (ml)} = 1500 	imes 	ext{BSA}
+```
+
+The goal is rounded to the nearest 10 ml. Example: 160 cm and 55 kg give BSA 1.56 m² and 2,350 ml a day. The 35 ml × kg formula above is no longer used. Only the daily goal is suggested; the user sets the amount per drink themselves. The user can override the suggested goal. There are no minimum or maximum limits on weight, height or goal. The app shows this disclaimer: *"This is a general estimate, not medical advice. Needs change with health, activity and weather. Ask a doctor if you have a medical condition."*&#32;
 
 **Quotes**
 
@@ -339,11 +368,35 @@ A task's quadrant comes only from the two yes/no flags the user sets. Tasks are 
 | RU-13 | When time on a task passes its estimate, the system suggests a stand-up or look-away break once, then again every 30 minutes while the task runs. Since v0.5, "time on a task" means running time only: paused time does not count and no suggestions come while a task is paused (RU-33). | Review |
 | RU-14 | Estimates in days count as 8 working hours per day. | Draft |
 
+**Water log (F19)**
+
+| ID | Rule | Source |
+| --- | --- | --- |
+| RU-45 | A day gets a ⭐ when its water total is at least that day's saved goal (goal more than 0), the same test as "goal hit" in BR-16. | Evelyn |
+
+**Active hours (F20)**
+
+| ID | Rule | Source |
+| --- | --- | --- |
+| RU-46 | Outside its active hours a reminder is not shown and not recorded (like RU-06). The first reminder of the day comes one cycle after the start time (e.g. start 08:00, every 45 min: first at 08:45). After the end time there are none until the next day; a snooze that would come back after the end is dropped. For water, "reminders left" (RU-24) counts only due times before the end time. Quiet hours (RU-06) still apply inside active hours. | Evelyn |
+
+**Today-only quiet hours (F21)**
+
+| ID | Rule | Source |
+| --- | --- | --- |
+| RU-47 | An "Only today" window works like any quiet window (RU-06), must end before midnight (start before end), and is deleted automatically at 00:00. | Evelyn |
+
+**Tasks per day and week (F22)**
+
+| ID | Rule | Source |
+| --- | --- | --- |
+| RU-48 | A week runs Monday 00:00 to Sunday 24:00 local time. A task counts on the day it was marked done (BR-16). Today's count follows Redo and Delete (RU-35, RU-37); past days' counts are fixed at midnight. | Evelyn |
+
 **Day and data**
 
 | ID | Rule | Source |
 | --- | --- | --- |
-| RU-15 | A new day starts at 00:00 local time; daily totals reset then and the summary for the past day is kept. The app keeps 7 days (today and the 6 days before); older days are deleted. | Draft |
+| RU-15 | A new day starts at 00:00 local time; daily totals reset then and the summary for the past day is kept. The app keeps 30 days (today and the 29 days before); older days are deleted. *(Changed in v0.9: was 7 days.)* The 7-day view (BR-17) still shows 7 days. | Draft |
 
 **Greeting and guided tour**
 
@@ -533,3 +586,4 @@ Built-in task notes (approved by Evelyn in v0.7):
 | 0.6 | 2026-12-11 | New F13 delete a task (Should; BR-56, RU-37) and F14 centred pop-up window (Must; BR-57 to BR-59, RU-38, RU-39). Changed: BR-04 (3 buttons in the window, X = Skip), BR-42 (rate in the window), RU-04, RU-27, and the notifications dependency. Replaces the Q7 decision of a corner notification. |
 | 0.7 | 2026-12-11 | New F15 edit an unfinished task (Should; BR-60, RU-40), F16 cheer-up note when a task is finished (Should; BR-61, RU-41, 10 built-in notes), F17 stop counting while Chrome is closed (Must; BR-62, RU-42) and F18 short task names with a details panel (Should; BR-63, RU-43). |
 | 0.8 | 2026-12-11 | New BR-64 and RU-44 (F10): rate a missed mood check-in or change a rating from the Summary screen until midnight. Changed: RU-26 (the deadline now only marks a checkpoint as skipped on screen). |
+| 0.9 | 2026-12-12 | New F19 30-day water log with stars (Should; BR-65, RU-45), F20 active hours per reminder (Should; BR-66, RU-46), F21 today-only quiet hours (Should; BR-67, RU-47), F22 tasks done per day and week (Should; BR-68, RU-48). Changed: BR-11 and RU-07 (body surface area formula with weight and height), RU-15 (keep 30 days), BR-06 (only-today option). |

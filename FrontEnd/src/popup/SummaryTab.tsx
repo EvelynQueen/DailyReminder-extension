@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { goalHit, lastSevenDays, newDay, tasksDoneOn } from "../lib/day";
+import { HISTORY_DAYS, SUMMARY_DAYS, goalHit, taskWeekStats, hasWaterStar, lastSevenDays, newDay, tasksDoneOn, waterLog } from "../lib/day";
 import { send } from "../lib/messages";
 import { MOOD_EMOJI, MOOD_NOTE, canRate, checkinsOf, checkpointState, moodAverage, moodTrend, nearestEmoji, type Trend } from "../lib/mood";
 import { defaultSettings, moodTimesOf } from "../lib/settings";
@@ -56,12 +56,9 @@ export function SummaryTab() {
           <div role="progressbar" aria-label="Water progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-2.5 overflow-hidden rounded-pill bg-track">
             <div className="h-full rounded-pill transition-[width] duration-500" style={{ width: `${pct}%`, background: "linear-gradient(90deg, var(--color-sea-top), var(--color-ocean))" }} />
           </div>
-          <div className="flex items-center gap-2 border-t border-divider pt-1 text-[13px]">
-            <Icon name="task_alt" fill className="text-[18px] text-good" />
-            <span className="flex-1 font-bold">Tasks done</span>
-            <span className="font-display text-base font-semibold">{tasksToday}</span>
-          </div>
         </section>
+
+        <TasksDone todayKey={todayKey} tasksToday={tasksToday} history={history} />
 
         <section className="flex flex-col gap-2.5 rounded-card bg-surface p-3.5 shadow-line">
           <div className="flex items-baseline">
@@ -101,6 +98,8 @@ export function SummaryTab() {
           </ul>
         </section>
 
+        <WaterLog today={today} history={history} />
+
         <MoodCheckins
           today={today}
           yesterday={history.find((d) => d.date === dayKeyDaysAgo(new Date(), 1)) ?? null}
@@ -108,6 +107,81 @@ export function SummaryTab() {
         />
       </ScreenBody>
     </>
+  );
+}
+
+// F22 / BR-68 / RU-48: tasks done today, this week (Mon to today), last week, and per day Mon-Sun.
+function TasksDone({ todayKey, tasksToday, history }: { todayKey: string; tasksToday: number; history: DayRecord[] }) {
+  const s = taskWeekStats(todayKey, tasksToday, history);
+  const rows = [
+    { label: "Today", value: s.today },
+    { label: "This week", value: s.thisWeek },
+    { label: "Last week", value: s.lastWeek },
+  ];
+  return (
+    <section aria-labelledby="tasks-done-title" className="flex flex-col gap-2.5 rounded-card bg-surface p-3.5 shadow-line">
+      <h2 id="tasks-done-title" className="flex items-center gap-1.5 text-sm font-extrabold">
+        <Icon name="task_alt" fill className="text-[18px] text-good" />
+        Tasks done
+      </h2>
+      <dl className="grid grid-cols-3 gap-1.5">
+        {rows.map((r) => (
+          <div key={r.label} className="flex flex-col-reverse rounded-field bg-field px-2 py-2 text-center">
+            <dt className="mt-1 text-[11px] font-bold text-muted">{r.label}</dt>
+            <dd className="font-display text-[22px] font-semibold leading-none">{r.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <ul aria-label="This week, per day" className="grid grid-cols-7 gap-1 text-center">
+        {s.days.map((d) => {
+          const isToday = d.date === todayKey;
+          const name = new Date(`${d.date}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" });
+          return (
+            <li key={d.date} className={`flex flex-col gap-0.5 rounded-field py-1 ${isToday ? "bg-tint" : ""}`}>
+              <span className={`text-[10px] font-extrabold ${isToday ? "text-deep" : "text-subtle"}`}>{name}</span>
+              <span className="text-sm font-extrabold">{d.count ?? "·"}</span>
+              {d.count === null && <span className="sr-only">not yet</span>}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+// F19 / BR-65: water log, newest first, 7 days by default, up to 30; star on goal-hit days (RU-45).
+function WaterLog({ today, history }: { today: DayRecord; history: DayRecord[] }) {
+  const [all, setAll] = useState(false);
+  const full = waterLog(today, history, HISTORY_DAYS);
+  const rows = all ? full : full.slice(0, SUMMARY_DAYS);
+  return (
+    <section aria-labelledby="water-log-title" className="flex flex-col gap-2 rounded-card bg-surface p-3.5 shadow-line">
+      <div className="flex items-baseline">
+        <h2 id="water-log-title" className="flex-1 text-sm font-extrabold">Water log</h2>
+        <span className="text-xs text-muted">⭐ = goal hit</span>
+      </div>
+      <ul className="flex flex-col">
+        {rows.map((d) => (
+          <li key={d.date} className="flex items-center gap-2 border-b border-line py-1.5 text-[13px] last:border-b-0">
+            <span className="w-[92px] font-bold text-ink-2">
+              {d.date === today.date ? "Today" : asDate(d).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}
+            </span>
+            <span className="flex-1 text-right">
+              <span className="font-extrabold">{d.waterMl.toLocaleString("en-US")}</span>
+              <span className="text-muted"> / {formatMl(d.goalMl)}</span>
+            </span>
+            <span className="w-5 text-center">
+              {hasWaterStar(d) ? <span role="img" aria-label="Goal hit">⭐</span> : <span className="sr-only">Goal not hit</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {full.length > SUMMARY_DAYS && (
+        <button type="button" onClick={() => setAll(!all)} aria-expanded={all} className="self-center rounded-pill bg-tint px-3 py-1.5 text-xs font-extrabold text-deep">
+          {all ? "Show less" : `Show ${HISTORY_DAYS} days`}
+        </button>
+      )}
+    </section>
   );
 }
 

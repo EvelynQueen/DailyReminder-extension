@@ -1,4 +1,4 @@
-import { parseHHMM } from "./time";
+import { dayKey, parseHHMM } from "./time";
 import type { QuietWindow } from "./types";
 
 // RU-06: no reminders, AI notes or quotes during quiet hours; cycles resume when quiet hours end.
@@ -8,8 +8,10 @@ import type { QuietWindow } from "./types";
 const at = (base: Date, dayOffset: number, minutes: number) =>
   new Date(base.getFullYear(), base.getMonth(), base.getDate() + dayOffset, Math.floor(minutes / 60), minutes % 60, 0, 0).getTime();
 
-function appliesOn(w: QuietWindow, weekday: number): boolean {
-  return w.days === "every" || w.days.includes(weekday);
+// BR-06 / BR-67: does the window apply on this calendar day? An "Only today" window applies on its date only.
+function appliesOn(w: QuietWindow, day: Date): boolean {
+  if (w.onlyDate) return dayKey(day) === w.onlyDate;
+  return w.days === "every" || w.days.includes(day.getDay());
 }
 
 /** End time (ms) of this window if `now` is inside it, otherwise null. */
@@ -18,8 +20,8 @@ function activeEnd(w: QuietWindow, now: Date): number | null {
   const e = parseHHMM(w.end);
   if (s === null || e === null || s === e) return null;
   const m = now.getHours() * 60 + now.getMinutes();
-  const today = now.getDay();
-  const yesterday = (today + 6) % 7;
+  const today = now;
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12);
   if (s < e) {
     return appliesOn(w, today) && m >= s && m < e ? at(now, 0, e) : null;
   }
@@ -49,7 +51,7 @@ export function quietEndsAt(now: number, windows: QuietWindow[]): number | null 
 export function nextQuietStartToday(now: Date, windows: QuietWindow[]): number | null {
   const m = now.getHours() * 60 + now.getMinutes();
   const starts = windows
-    .filter((w) => appliesOn(w, now.getDay()))
+    .filter((w) => appliesOn(w, now))
     .map((w) => parseHHMM(w.start))
     .filter((s): s is number => s !== null && s > m)
     .map((s) => at(now, 0, s));
@@ -64,8 +66,15 @@ export function validateQuietWindow(w: QuietWindow): string[] {
   if (s === null) problems.push("Start time must look like 22:00.");
   if (e === null) problems.push("End time must look like 07:00.");
   if (s !== null && e !== null && s === e) problems.push("Start and end can't be the same time.");
-  if (w.days !== "every" && w.days.length === 0) problems.push("Pick at least one day, or choose Every day.");
+  if (!w.onlyDate && w.days !== "every" && w.days.length === 0) problems.push("Pick at least one day, or choose Every day.");
+  // RU-47: an "Only today" window must end before midnight.
+  if (w.onlyDate && s !== null && e !== null && s > e) problems.push("A today-only window must end before midnight (start before end).");
   return problems;
+}
+
+// RU-47: "Only today" windows from an earlier day are deleted (at midnight, or on the first event of a new day).
+export function dropExpiredQuietWindows(windows: QuietWindow[], todayKey: string): QuietWindow[] {
+  return windows.filter((w) => !w.onlyDate || w.onlyDate >= todayKey);
 }
 
 export const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];

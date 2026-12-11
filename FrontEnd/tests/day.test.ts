@@ -23,10 +23,12 @@ describe("RU-15 day and data / F5 summary", () => {
     expect(nextMidnight(new Date(2026, 11, 11, 15, 30).getTime())).toBe(new Date(2026, 11, 12, 0, 0).getTime());
   });
 
-  it("RU-15 / Q26c only the last 7 days are kept", () => {
-    const history = Array.from({ length: 10 }, (_, i) => newDay(dayKey(new Date(2026, 11, 1 + i)), 2000)); // 1..10 Dec
+  it("RU-15 only the last 30 days are kept (today and the 29 days before)", () => {
+    const history = Array.from({ length: 35 }, (_, i) => newDay(dayKey(new Date(2026, 10, 6 + i)), 2000)); // 6 Nov .. 10 Dec
     const r = rollDay(newDay("2026-12-10", 2000), history, new Date(2026, 11, 11, 8), 2000, () => 0);
-    expect(r.history.map((d) => d.date)).toEqual(["2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10"]);
+    expect(r.history).toHaveLength(29);
+    expect(r.history[0].date).toBe("2026-11-12");
+    expect(r.history[28].date).toBe("2026-12-10");
   });
 
   it("BR-17 the 7-day view ends with today", () => {

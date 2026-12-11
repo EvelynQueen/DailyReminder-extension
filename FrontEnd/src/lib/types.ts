@@ -13,6 +13,14 @@ export interface Reminder {
   note: string;
   snoozeMin: number;
   enabled: boolean;
+  /** BR-66 / RU-46: optional active hours (every day); null or missing = all day. */
+  activeHours?: ActiveHours | null;
+}
+
+/** BR-66: "HH:MM" start and end, start before end, same day. */
+export interface ActiveHours {
+  from: string;
+  to: string;
 }
 
 export type OccurrenceStatus = "pending" | "snoozed" | "done" | "skipped" | "missed";
@@ -44,6 +52,8 @@ export interface QuietWindow {
   start: string; // "HH:MM"
   end: string; // "HH:MM"
   days: "every" | number[];
+  /** BR-67 / RU-47: set for an "Only today" window: the one day ("YYYY-MM-DD") it applies to; deleted at midnight. */
+  onlyDate?: string;
 }
 
 /** BR-08, BR-10, BR-11. */
@@ -52,6 +62,8 @@ export interface WaterSettings {
   perDrinkMl: number;
   cheerMessage: string;
   weightKg: number | null;
+  /** BR-11 (v0.9): height in cm for the RU-07 formula; stored only on the device. Missing in settings saved before v0.9. */
+  heightCm?: number | null;
 }
 
 export interface Settings {

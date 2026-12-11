@@ -1,3 +1,4 @@
+import { validateActiveHours } from "./activeHours";
 import type { Reminder, ReminderKind } from "./types";
 
 // RU-02 snooze: 5 minutes by default; a reminder can be snoozed at most 2 times.
@@ -39,6 +40,7 @@ export function validateReminder(r: Reminder): string[] {
   if (!isWhole(r.durationSec) || r.durationSec < 1) problems.push("Break duration must be at least 1 second.");
   if (!isWhole(r.snoozeMin) || r.snoozeMin < 1) problems.push("Snooze must be a whole number of minutes (1 or more).");
   else if (isWhole(r.cycleMin) && r.snoozeMin >= r.cycleMin) problems.push("Snooze must be shorter than the cycle (RU-02).");
+  problems.push(...validateActiveHours(r.activeHours)); // BR-66
   return problems;
 }
 

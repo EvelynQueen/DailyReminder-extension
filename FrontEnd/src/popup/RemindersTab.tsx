@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { WEEKDAY_SHORT, validateQuietWindow } from "../lib/quietHours";
+import { WEEKDAY_SHORT, dropExpiredQuietWindows, validateQuietWindow } from "../lib/quietHours";
 import { MAX_PER_WINDOW, MERGE_MS } from "../lib/rateLimit";
 import { defaultReminders, formatDuration, newCustomReminder, validateReminder } from "../lib/reminders";
 import { defaultSettings } from "../lib/settings";
-import { MINUTE_MS, newId } from "../lib/time";
+import { MINUTE_MS, dayKey, newId } from "../lib/time";
 import type { QuietWindow, Reminder } from "../lib/types";
 import { Button, Icon, IconTile, Problems, ScreenBody, ScreenHeader, inputClass } from "./ui";
 import { useStored } from "./useStored";
@@ -22,10 +22,11 @@ export function RemindersTab() {
   };
 
   const subtitle = (r: Reminder) => {
+    const hours = r.activeHours ? ` · ${r.activeHours.from}–${r.activeHours.to}` : ""; // BR-66
     const timing = `every ${r.cycleMin} min · ${formatDuration(r.durationSec)}`;
-    if (r.kind === "custom") return `Custom · ${timing}`;
+    if (r.kind === "custom") return `Custom · ${timing}${hours}`;
     const base = `Every ${r.cycleMin} min · ${formatDuration(r.durationSec)}`;
-    return r.kind === "water" ? `${base} · ${settings.water.perDrinkMl} ml` : base;
+    return (r.kind === "water" ? `${base} · ${settings.water.perDrinkMl} ml` : base) + hours;
   };
 
   const isNew = editing !== null && !reminders.some((x) => x.id === editing.id);
@@ -92,9 +93,13 @@ function ReminderForm({ initial, onSave, onCancel }: { initial: Reminder; onSave
   const [durValue, setDurValue] = useState(initial.durationSec % 60 === 0 ? initial.durationSec / 60 : initial.durationSec);
   const [problems, setProblems] = useState<string[]>([]);
   const isNew = initial.kind === "custom" && initial.name === "";
+  // BR-66: optional active hours; both empty = all day.
+  const [from, setFrom] = useState(initial.activeHours?.from ?? "");
+  const [to, setTo] = useState(initial.activeHours?.to ?? "");
 
   const submit = () => {
-    const next = { ...r, name: r.name.trim(), note: r.note.trim(), durationSec: durUnit === "min" ? durValue * 60 : durValue };
+    const activeHours = from === "" && to === "" ? null : { from, to };
+    const next = { ...r, name: r.name.trim(), note: r.note.trim(), durationSec: durUnit === "min" ? durValue * 60 : durValue, activeHours };
     const p = validateReminder(next);
     setProblems(p);
     if (p.length === 0) onSave(next);
@@ -159,6 +164,29 @@ function ReminderForm({ initial, onSave, onCancel }: { initial: Reminder; onSave
       </label>
       <p className="-mt-1.5 text-[11px] text-muted">Snooze must be shorter than the cycle. Your note is never sent to the AI.</p>
 
+      {/* F20 / BR-66 / RU-46: active hours */}
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="mb-1 text-xs font-bold text-muted">Active hours (optional, every day)</legend>
+        <div className="flex items-end gap-2">
+          <label className="flex flex-1 flex-col gap-1 text-[11px] font-bold text-muted">
+            From
+            <input type="time" className={inputClass} value={from} onChange={(e) => setFrom(e.target.value)} />
+          </label>
+          <label className="flex flex-1 flex-col gap-1 text-[11px] font-bold text-muted">
+            To
+            <input type="time" className={inputClass} value={to} onChange={(e) => setTo(e.target.value)} />
+          </label>
+          {(from !== "" || to !== "") && (
+            <Button variant="secondary" className="h-9 px-3 text-xs" onClick={() => { setFrom(""); setTo(""); }}>
+              All day
+            </Button>
+          )}
+        </div>
+        <p className="text-[11px] text-muted">
+          {from === "" && to === "" ? "Empty = all day." : "Outside these hours this break doesn't appear. The first one comes one cycle after the start."}
+        </p>
+      </fieldset>
+
       <Problems items={problems} />
       <div className="flex gap-2">
         <Button className="h-9" onClick={submit}>Save</Button>
@@ -169,18 +197,22 @@ function ReminderForm({ initial, onSave, onCancel }: { initial: Reminder; onSave
 }
 
 // F1: quiet hours (BR-06, RU-06). Several windows, every day or chosen weekdays (Q11a). No default (Q11).
+// F21 / BR-67 / RU-47: or "Only today", deleted at midnight.
 function QuietHoursSettings() {
   const [settings, saveSettings] = useStored("settings", defaultSettings("en"));
   const [draft, setDraft] = useState<QuietWindow>({ id: "", start: "22:00", end: "07:00", days: "every" });
   const [problems, setProblems] = useState<string[]>([]);
   const [adding, setAdding] = useState(false);
-  const windows = settings.quietWindows;
+  const todayKey = dayKey(new Date());
+  // RU-47: an expired today-only window is hidden even if the background hasn't deleted it yet.
+  const windows = dropExpiredQuietWindows(settings.quietWindows, todayKey);
 
   const add = async () => {
     const p = validateQuietWindow(draft);
     setProblems(p);
     if (p.length) return;
     await saveSettings({ ...settings, quietWindows: [...windows, { ...draft, id: newId() }] });
+    setDraft({ id: "", start: "22:00", end: "07:00", days: "every" });
     setAdding(false);
   };
   const remove = (id: string) => saveSettings({ ...settings, quietWindows: windows.filter((w) => w.id !== id) });
@@ -188,7 +220,8 @@ function QuietHoursSettings() {
     const days = draft.days === "every" ? [] : draft.days;
     setDraft({ ...draft, days: days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort() });
   };
-  const dayText = (w: QuietWindow) => (w.days === "every" ? "Every day" : w.days.map((d) => WEEKDAY_SHORT[d]).join(", "));
+  const dayText = (w: QuietWindow) => (w.onlyDate ? "Today only" : w.days === "every" ? "Every day" : w.days.map((d) => WEEKDAY_SHORT[d]).join(", "));
+  const repeat = draft.onlyDate ? "today" : draft.days === "every" ? "every" : "days";
 
   return (
     <section aria-labelledby="qh-title" className="mt-2 flex flex-col gap-2.5">
@@ -235,15 +268,19 @@ function QuietHoursSettings() {
           </div>
           <fieldset className="flex flex-col gap-1.5 text-sm">
             <legend className="mb-1 text-xs font-bold text-muted">Repeat</legend>
-            <div className="flex gap-4">
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
               <label className="flex items-center gap-1.5 font-semibold">
-                <input type="radio" name="qh-repeat" className="accent-ocean" checked={draft.days === "every"} onChange={() => setDraft({ ...draft, days: "every" })} /> Every day
+                <input type="radio" name="qh-repeat" className="accent-ocean" checked={repeat === "every"} onChange={() => setDraft({ ...draft, days: "every", onlyDate: undefined })} /> Every day
               </label>
               <label className="flex items-center gap-1.5 font-semibold">
-                <input type="radio" name="qh-repeat" className="accent-ocean" checked={draft.days !== "every"} onChange={() => setDraft({ ...draft, days: [] })} /> Chosen days
+                <input type="radio" name="qh-repeat" className="accent-ocean" checked={repeat === "days"} onChange={() => setDraft({ ...draft, days: [], onlyDate: undefined })} /> Chosen days
+              </label>
+              <label className="flex items-center gap-1.5 font-semibold">
+                <input type="radio" name="qh-repeat" className="accent-ocean" checked={repeat === "today"} onChange={() => setDraft({ ...draft, days: "every", onlyDate: todayKey })} /> Only today
               </label>
             </div>
-            {draft.days !== "every" && (
+            {repeat === "today" && <p className="text-xs text-muted">Deleted automatically at midnight. Must end before midnight.</p>}
+            {repeat === "days" && (
               <div className="flex flex-wrap gap-1.5">
                 {WEEKDAY_SHORT.map((label, d) => {
                   const on = (draft.days as number[]).includes(d);

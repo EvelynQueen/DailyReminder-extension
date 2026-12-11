@@ -1,3 +1,4 @@
+import { activeEndToday, isActiveAt, nextActiveDue } from "./activeHours";
 import { decideSlot, recentSlots } from "./rateLimit";
 import { isQuiet, nextQuietStartToday, quietEndsAt } from "./quietHours";
 import { MINUTE_MS, nextMidnight } from "./time";
@@ -7,6 +8,7 @@ import type { QuietWindow, Reminder, ScheduleEntry } from "./types";
 export type DueDecision =
   | { kind: "show"; slots: number[]; nextDueAt: number }
   | { kind: "quiet"; nextDueAt: number }
+  | { kind: "inactive"; nextDueAt: number }
   | { kind: "tour"; nextDueAt: number }
   | { kind: "busy"; nextDueAt: number }
   | { kind: "wait"; retryAt: number };
@@ -28,6 +30,8 @@ export function decideDue(input: DueInput): DueDecision {
   const { reminder, now, quietWindows, slots, tourOpen, hasOpenOccurrence } = input;
   const cycleMs = reminder.cycleMin * MINUTE_MS;
   if (tourOpen) return { kind: "tour", nextDueAt: now + cycleMs };
+  // RU-46: outside its active hours: not shown, not recorded; the first one comes one cycle after the next start.
+  if (!isActiveAt(reminder, now)) return { kind: "inactive", nextDueAt: nextActiveDue(reminder, now) };
   const quietEnd = quietEndsAt(now, quietWindows);
   if (quietEnd !== null) return { kind: "quiet", nextDueAt: quietEnd + cycleMs };
   // The previous appearance of this reminder is still waiting for an answer: don't show it twice.
@@ -69,7 +73,10 @@ export function waterRemindersLeft(input: WaterAmountInput): number {
     if (r.kind !== "water" || !r.enabled || !entry) continue;
     const cycleMs = r.cycleMin * MINUTE_MS;
     if (cycleMs <= 0) continue;
-    for (let t = entry.nextDueAt; t < end; t += cycleMs) count++;
+    // RU-46: only due times inside the active hours count: start from the first active due time, stop at the end time.
+    const stop = Math.min(end, activeEndToday(r, now) ?? end);
+    const first = isActiveAt(r, entry.nextDueAt) ? entry.nextDueAt : nextActiveDue(r, entry.nextDueAt);
+    for (let t = first; t < stop; t += cycleMs) count++;
   }
   return count;
 }
@@ -80,8 +87,9 @@ export function amountPerWaterReminder(input: WaterAmountInput & { goalMl: numbe
 }
 
 // A snoozed reminder coming back (RU-02). It is the same reminder, so it does not take a new RU-05 slot.
-// During quiet hours or the tour it is dropped and not recorded (RU-06, RU-20).
-export function decideSnoozeReturn(now: number, quietWindows: QuietWindow[], tourOpen: boolean): "show" | "drop" {
+// During quiet hours, the tour, or outside the reminder's active hours it is dropped and not recorded (RU-06, RU-20, RU-46).
+export function decideSnoozeReturn(now: number, quietWindows: QuietWindow[], tourOpen: boolean, reminder?: Pick<Reminder, "activeHours">): "show" | "drop" {
   if (tourOpen || isQuiet(new Date(now), quietWindows)) return "drop";
+  if (reminder && !isActiveAt(reminder, now)) return "drop";
   return "show";
 }

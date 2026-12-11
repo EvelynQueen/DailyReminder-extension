@@ -65,15 +65,24 @@ export function nextMilestone(
   return { milestone: crossed.length ? crossed[crossed.length - 1] : null, crossed };
 }
 
-// RU-07: daily goal (ml) = 35 x body weight (kg). Only the goal is suggested (Q24b); no min/max limits (Q24a).
-export const ML_PER_KG = 35;
-export function recommendGoal(weightKg: number): number {
-  return Math.round(ML_PER_KG * weightKg);
+// RU-07 (v0.9, body surface area method): BSA (m²) = √(height cm × weight kg ÷ 3600) (Mosteller),
+// daily goal (ml) = 1,500 × BSA, rounded to the nearest 10 ml. Only the goal is suggested; no min/max limits.
+export const ML_PER_M2 = 1500;
+export function bodySurfaceArea(weightKg: number, heightCm: number): number {
+  return Math.sqrt((heightCm * weightKg) / 3600);
+}
+export function recommendGoal(weightKg: number, heightCm: number): number {
+  return Math.round((ML_PER_M2 * bodySurfaceArea(weightKg, heightCm)) / 10) * 10;
 }
 
-/** Q24: a weight is needed for a suggestion. Any positive number is accepted (no limits, Q24a). */
-export function isValidWeight(kg: number | null): kg is number {
-  return kg !== null && Number.isFinite(kg) && kg > 0;
+/** BR-11: weight is needed for a suggestion. Any positive number is accepted (no limits). */
+export function isValidWeight(kg: number | null | undefined): kg is number {
+  return kg !== null && kg !== undefined && Number.isFinite(kg) && kg > 0;
+}
+
+/** BR-11 (v0.9): height is needed too. Any positive number is accepted (no limits). */
+export function isValidHeight(cm: number | null | undefined): cm is number {
+  return cm !== null && cm !== undefined && Number.isFinite(cm) && cm > 0;
 }
 
 // RU-07 / BR-12: shown every time the recommendation is shown.
