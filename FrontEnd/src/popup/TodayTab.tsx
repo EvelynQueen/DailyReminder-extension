@@ -44,7 +44,7 @@ export function TodayTab({ onOpenSettings }: { onOpenSettings: () => void }) {
     setBusy(true);
     const reply = await send({ type: "logWater", amountMl });
     setBusy(false);
-    if (!reply?.ok) return setProblems(["Couldn't add the water. Please try again."]);
+    if (!reply?.ok) return setProblems(["Couldn't add the water. Try reloading DailyReminder in chrome://extensions."]);
     setAdded(`Added ${formatMl(amountMl)}.`);
     setOther("");
     setCheer(reply.note?.note.text ? reply.note : null);
