@@ -6,7 +6,7 @@ import { send } from "../lib/messages";
 import { MOOD_NOTE, validateMoodTimes } from "../lib/mood";
 import { defaultSettings, moodTimesOf } from "../lib/settings";
 import type { Lang } from "../lib/types";
-import { WATER_DISCLAIMER, isValidHeight, isValidWeight, recommendGoal, validateWaterSettings } from "../lib/water";
+import { WATER_DISCLAIMER, isValidWeight, recommendGoal, validateWaterSettings } from "../lib/water";
 import { QuotePeriodRow } from "./QuotesTab";
 import { BackHeader, Button, GroupLabel, Icon, Problems, ScreenBody, inputClass } from "./ui";
 import { useStored } from "./useStored";
@@ -289,19 +289,23 @@ export function WaterSettingsForm({ compact = false }: { compact?: boolean }) {
   const [settings, saveSettings] = useStored("settings", defaultSettings("en"));
   const [form, setForm] = useState(settings.water);
   const [weight, setWeight] = useState<string>(settings.water.weightKg?.toString() ?? "");
-  const [height, setHeight] = useState<string>(settings.water.heightCm?.toString() ?? "");
   const [suggested, setSuggested] = useState<number | null>(null);
   const [problems, setProblems] = useState<string[]>([]);
   const [saved, setSaved] = useState(false);
   useEffect(() => setForm(settings.water), [settings.water]);
 
   const weightKg = weight.trim() === "" ? null : Number(weight);
-  const heightCm = height.trim() === "" ? null : Number(height);
-  // BR-11 (v0.9): Recommend works only once both weight and height are entered.
-  const canRecommend = isValidWeight(weightKg) && isValidHeight(heightCm);
+  // BR-11 (v0.10): Recommend works only once a weight is entered.
+  const canRecommend = isValidWeight(weightKg);
 
   const save = async (water = form) => {
-    const next = { ...water, weightKg: isValidWeight(weightKg) ? weightKg : null, heightCm: isValidHeight(heightCm) ? heightCm : null };
+    // BR-11 (v0.10): only these fields are saved, so a height saved by v0.9 is dropped.
+    const next = {
+      goalMl: water.goalMl,
+      perDrinkMl: water.perDrinkMl,
+      cheerMessage: water.cheerMessage,
+      weightKg: isValidWeight(weightKg) ? weightKg : null,
+    };
     const p = validateWaterSettings(next);
     setProblems(p);
     if (p.length) return;
@@ -334,18 +338,11 @@ export function WaterSettingsForm({ compact = false }: { compact?: boolean }) {
             </label>
             <input id="w-weight" type="number" min={1} placeholder="—" className="value-input w-[3.5em]" value={weight} onChange={(e) => { setSuggested(null); setWeight(e.target.value); }} />
             <span className="font-bold text-subtle">kg</span>
-          </div>
-          <div className="flex items-center gap-2 border-t border-divider px-3.5 py-2.5 text-sm">
-            <label htmlFor="w-height" className="flex-1 font-bold">
-              Height <span className="font-normal text-muted">(optional)</span>
-            </label>
-            <input id="w-height" type="number" min={1} placeholder="—" className="value-input w-[3.5em]" value={height} onChange={(e) => { setSuggested(null); setHeight(e.target.value); }} />
-            <span className="font-bold text-subtle">cm</span>
             <button
               type="button"
               disabled={!canRecommend}
-              title={canRecommend ? undefined : "Enter weight and height first"}
-              onClick={() => isValidWeight(weightKg) && isValidHeight(heightCm) && setSuggested(recommendGoal(weightKg, heightCm))}
+              title={canRecommend ? undefined : "Enter your weight first"}
+              onClick={() => isValidWeight(weightKg) && setSuggested(recommendGoal(weightKg))}
               className="h-8 rounded-[10px] bg-tint px-2.5 text-xs font-extrabold text-deep disabled:cursor-not-allowed disabled:bg-q4 disabled:text-subtle"
             >
               Recommend
@@ -354,7 +351,7 @@ export function WaterSettingsForm({ compact = false }: { compact?: boolean }) {
           {suggested !== null && (
             <div className="mx-3.5 mb-3 flex flex-col gap-1.5 rounded-tile bg-field p-3">
               <p className="text-sm font-bold">Suggested daily goal: {suggested.toLocaleString("en-US")} ml</p>
-              <p className="text-xs text-ink-2">Body surface area method: 1,500 ml × √({heightCm} cm × {weightKg} kg ÷ 3600)</p>
+              <p className="text-xs text-ink-2">35 ml × {weightKg} kg, rounded to the nearest 10 ml</p>
               <p className="text-xs text-muted">{WATER_DISCLAIMER}</p>
               <Button variant="secondary" className="h-9 self-start" onClick={() => { const w = { ...form, goalMl: suggested }; setForm(w); void save(w); }}>
                 Use this goal

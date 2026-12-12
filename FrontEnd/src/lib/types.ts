@@ -62,8 +62,6 @@ export interface WaterSettings {
   perDrinkMl: number;
   cheerMessage: string;
   weightKg: number | null;
-  /** BR-11 (v0.9): height in cm for the RU-07 formula; stored only on the device. Missing in settings saved before v0.9. */
-  heightCm?: number | null;
 }
 
 export interface Settings {

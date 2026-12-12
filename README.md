@@ -18,7 +18,7 @@ A Chrome extension that reminds you to care for your physical and mental health 
 - Daily goal and amount per drink. Log a drink by hand with **+**, fix mistakes with **−**, or type any amount.
 - Each water reminder adds the amount that spreads what's left of your goal over the rest of the day.
 - Cheer-up notes at ¼, ⅓, ½ and the full goal.
-- **Recommended goal from your weight and height** (body surface area method: 1,500 ml × √(cm × kg ÷ 3600)), with a health disclaimer.
+- **Recommended goal from your weight** (35 ml × kg, rounded to the nearest 10 ml), with a health disclaimer.
 - **Water log** on the Summary screen: the last 7 days by default, up to 30, with a ⭐ on every day you hit your goal.
 
 **Mood**
@@ -96,7 +96,7 @@ Without a key, the app shows built-in notes after each break, and everything els
 Good to know:
 - AI usage is **billed to your own Anthropic account**. The app makes at most 20 AI calls a day. Setting a spending limit on your key is a good idea.
 - The key is stored only on this computer and is shown masked (e.g. `sk-...a1b2`).
-- Only anonymous details are sent to the AI: the type of break, your progress numbers, the time of day and today's latest mood as a number from 1 to 5. For a finished task, only "on time" or "over estimate" and how many tasks you finished today. Your name, notes, task names, quotes, weight and height are never sent.
+- Only anonymous details are sent to the AI: the type of break, your progress numbers, the time of day and today's latest mood as a number from 1 to 5. For a finished task, only "on time" or "over estimate" and how many tasks you finished today. Your name, notes, task names, quotes and weight are never sent.
 
 ### 6. After changing the code
 

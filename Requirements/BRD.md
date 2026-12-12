@@ -17,7 +17,7 @@ DailyReminder promises **healthy breaks that keep you productive**: a Chrome ext
 | --- | --- |
 | Project | DailyReminder (Chrome extension) |
 | Author / BA | Evelyn |
-| Version | 0.9 (F19 30-day water log, F20 active hours, F21 today-only quiet hours, F22 tasks per day and week, F1b weight + height formula; approved by Evelyn) |
+| Version | 0.10 (F1b back to 35 ml × kg, height removed; v0.9 added F19 30-day water log, F20 active hours, F21 today-only quiet hours, F22 tasks per day and week; approved by Evelyn) |
 | Date | 2026-12-11 |
 | Reviewers | Evelyn's friends and colleagues (also the UAT testers) |
 | Status | Draft |
@@ -136,7 +136,7 @@ Scope is ranked with MoSCoW so the health promise ships first: reminders and the
 | BR-08 | The user sets an amount per drink (ml) and a daily water goal (ml). Defaults: goal 2,000 ml, 250 ml per drink. The amount per drink is the default for the + and − buttons (BR-37, BR-38) and the fallback amount for water reminders (RU-24). | Must |
 | BR-09 | Each Done on a water reminder adds the amount per water reminder (RU-24) to today's total. | Must |
 | BR-10 | When today's total first reaches 1/4, 1/3 and 1/2 of the goal, and the full goal, the user sees a cheer-up note (each milestone once a day). With a working API key the note is written by AI; otherwise the user's own cheer-up message is shown (set in water settings), or a built-in note if they left it empty. | Must |
-| BR-11 | The user can ask for a recommended daily goal from body weight and height (RU-07) and override it. Weight (kg) and height (cm) are optional, but the Recommend button only works once both are entered. Without them, the goal stays as the user set it (default 2,000 ml). Height, like weight, is stored only on the device and never sent to the AI (BR-15, NFR-01). *(Changed in v0.9: height added.)* | Should |
+| BR-11 | The user can ask for a recommended daily goal from body weight (RU-07) and override it. Weight (kg) is optional, but the Recommend button only works once a weight is entered. Without it, the goal stays as the user set it (default 2,000 ml). *(Changed in v0.10: height removed, back to 35 ml × kg.)* | Should |
 | BR-12 | The recommendation is shown with a health disclaimer. | Should |
 | BR-37 | The user can log a drink by hand on the Today screen: a "+ [amount per drink]" button adds the amount per drink, and a field lets the user type a different amount (whole ml, more than 0). It adds to today's water total only and is not counted as a Done break, except as described in RU-23. | Should |
 
@@ -330,13 +330,7 @@ Business rules are the exact policies the product must follow. Numbers marked \[
 \text{Daily goal (ml)} = 35 \times \text{body weight (kg)}
 ```
 
-**Changed in v0.9 (Evelyn's choice): body surface area method, using weight and height.**
-
-```latex
-	ext{BSA (m}^2	ext{)} = sqrt{rac{	ext{height (cm)} 	imes 	ext{weight (kg)}}{3600}} qquad 	ext{Daily goal (ml)} = 1500 	imes 	ext{BSA}
-```
-
-The goal is rounded to the nearest 10 ml. Example: 160 cm and 55 kg give BSA 1.56 m² and 2,350 ml a day. The 35 ml × kg formula above is no longer used. Only the daily goal is suggested; the user sets the amount per drink themselves. The user can override the suggested goal. There are no minimum or maximum limits on weight, height or goal. The app shows this disclaimer: *"This is a general estimate, not medical advice. Needs change with health, activity and weather. Ask a doctor if you have a medical condition."*&#32;
+The goal is rounded to the nearest 10 ml. Example: 55 kg gives 1,925 ml, shown as 1,930 ml a day; 60 kg gives 2,100 ml. *(Changed in v0.10, Evelyn's choice: back to 35 ml × kg; the v0.9 body surface area method with height is no longer used.)* Only the daily goal is suggested; the user sets the amount per drink themselves. The user can override the suggested goal. There are no minimum or maximum limits on weight or goal. The app shows this disclaimer: *"This is a general estimate, not medical advice. Needs change with health, activity and weather. Ask a doctor if you have a medical condition."*&#32;
 
 **Quotes**
 
@@ -587,3 +581,4 @@ Built-in task notes (approved by Evelyn in v0.7):
 | 0.7 | 2026-12-11 | New F15 edit an unfinished task (Should; BR-60, RU-40), F16 cheer-up note when a task is finished (Should; BR-61, RU-41, 10 built-in notes), F17 stop counting while Chrome is closed (Must; BR-62, RU-42) and F18 short task names with a details panel (Should; BR-63, RU-43). |
 | 0.8 | 2026-12-11 | New BR-64 and RU-44 (F10): rate a missed mood check-in or change a rating from the Summary screen until midnight. Changed: RU-26 (the deadline now only marks a checkpoint as skipped on screen). |
 | 0.9 | 2026-12-12 | New F19 30-day water log with stars (Should; BR-65, RU-45), F20 active hours per reminder (Should; BR-66, RU-46), F21 today-only quiet hours (Should; BR-67, RU-47), F22 tasks done per day and week (Should; BR-68, RU-48). Changed: BR-11 and RU-07 (body surface area formula with weight and height), RU-15 (keep 30 days), BR-06 (only-today option). |
+| 0.10 | 2026-12-12 | Changed: BR-11 and RU-07 back to 35 ml × body weight (kg), rounded to the nearest 10 ml; height removed (Evelyn's choice). Removed the v0.9 body surface area formula. |

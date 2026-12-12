@@ -8,7 +8,6 @@ import {
   amountPerReminder,
   addDrink,
   isValidDrinkAmount,
-  isValidHeight,
   isValidWeight,
   nextMilestone,
   recommendGoal,
@@ -33,21 +32,19 @@ describe("F1a / F1b water", () => {
     expect(addDrink(500, 250)).toBe(750);
   });
 
-  it("RU-07 daily goal = 1,500 ml x body surface area (Mosteller), rounded to the nearest 10 ml", () => {
-    expect(recommendGoal(55, 160)).toBe(2350); // BRD example: BSA 1.56 m²
-    expect(recommendGoal(60, 170)).toBe(2520); // BSA √(10200/3600) = 1.683 -> 2,525 -> 2,520
-    expect(recommendGoal(81, 180)).toBe(3020); // BSA √(14580/3600) = 2.0125 -> 3,018.7 -> 3,020
+  it("RU-07 daily goal = 35 ml x body weight (kg), rounded to the nearest 10 ml", () => {
+    expect(recommendGoal(55)).toBe(1930); // BRD example: 1,925 -> 1,930
+    expect(recommendGoal(60)).toBe(2100); // BRD example
+    expect(recommendGoal(55.5)).toBe(1940); // 1,942.5 -> 1,940
   });
 
-  it("BR-11 / RU-07 weight and height are both needed before a goal can be suggested (no min/max limits)", () => {
+  it("BR-11 / RU-07 a weight is needed before a goal can be suggested (no min/max limits)", () => {
+    expect(isValidWeight(undefined)).toBe(false);
     expect(isValidWeight(null)).toBe(false);
     expect(isValidWeight(0)).toBe(false);
+    expect(isValidWeight(-5)).toBe(false);
     expect(isValidWeight(60)).toBe(true);
     expect(isValidWeight(250)).toBe(true);
-    expect(isValidHeight(undefined)).toBe(false);
-    expect(isValidHeight(null)).toBe(false);
-    expect(isValidHeight(-5)).toBe(false);
-    expect(isValidHeight(160)).toBe(true);
   });
 
   it("BR-12 / RU-07 the disclaimer uses the BRD wording", () => {
