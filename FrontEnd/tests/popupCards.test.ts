@@ -8,6 +8,7 @@ import {
   centredBounds,
   expireCards,
   nextExpiry,
+  openWithFallback,
   remindersToSkipOnClose,
   removeCard,
 } from "../src/lib/popupCards";
@@ -55,5 +56,40 @@ describe("F14 centred pop-up window", () => {
   it("RU-38 closing the window with X skips every break reminder still in it; mood, quote and suggestion cards are not skipped", () => {
     expect(remindersToSkipOnClose([reminder("a"), mood(2), quote(), reminder("b")])).toEqual(["a", "b"]);
     expect(remindersToSkipOnClose([mood(0)])).toEqual([]);
+  });
+
+  describe("BR-57 / NFR-05 opening the window when Chrome refuses the centred position", () => {
+    type Pos = { left?: number; top?: number };
+
+    it("BR-57 uses the centred position when Chrome accepts it", async () => {
+      const tried: Pos[] = [];
+      const win = await openWithFallback(async (p) => (tried.push(p), "window"), { left: 100, top: 50 });
+      expect(win).toBe("window");
+      expect(tried).toEqual([{ left: 100, top: 50 }]);
+    });
+
+    it("NFR-05 opens the window without a position when Chrome refuses the centred one (display was asleep)", async () => {
+      const tried: Pos[] = [];
+      const open = async (p: Pos) => {
+        tried.push(p);
+        if (p.left !== undefined) throw new Error("Invalid value for bounds. Bounds must be at least 50% within visible screen space.");
+        return "window";
+      };
+      expect(await openWithFallback(open, { left: 3000, top: 50 })).toBe("window");
+      expect(tried).toEqual([{ left: 3000, top: 50 }, {}]);
+    });
+
+    it("BR-57 with no centred position, it opens once without a position", async () => {
+      const tried: Pos[] = [];
+      await openWithFallback(async (p) => (tried.push(p), "window"), {});
+      expect(tried).toEqual([{}]);
+    });
+
+    it("NFR-05 if the window still cannot open, the error is passed on (the Missed timer is already set, RU-03)", async () => {
+      const open = async () => {
+        throw new Error("no window");
+      };
+      await expect(openWithFallback(open, { left: 10, top: 10 })).rejects.toThrow("no window");
+    });
   });
 });

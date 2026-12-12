@@ -42,6 +42,23 @@ export function remindersToSkipOnClose(cards: PopupCard[]): string[] {
   return cards.flatMap((c) => (c.kind === "reminder" ? [c.occurrenceId] : []));
 }
 
+/**
+ * BR-57 / NFR-05: open the window at the centred position. If Chrome refuses that position
+ * (e.g. the screen layout changed while the display was asleep), open it again without a position
+ * and let Chrome place it, so the reminder still appears. With no position to try, a failure is passed on.
+ */
+export async function openWithFallback<W>(
+  open: (pos: { left?: number; top?: number }) => Promise<W>,
+  pos: { left?: number; top?: number },
+): Promise<W> {
+  if (pos.left === undefined && pos.top === undefined) return open({});
+  try {
+    return await open(pos);
+  } catch {
+    return open({});
+  }
+}
+
 // BR-57 / RU-38: place the window in the middle of the current Chrome window.
 export function centredBounds(
   chromeWindow: { left?: number; top?: number; width?: number; height?: number } | null,

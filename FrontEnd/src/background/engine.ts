@@ -34,6 +34,7 @@ import {
   centredBounds,
   expireCards,
   nextExpiry,
+  openWithFallback,
   remindersToSkipOnClose,
   removeCard,
 } from "../lib/popupCards";
@@ -247,6 +248,24 @@ async function windowExists(id: number | null): Promise<boolean> {
   }
 }
 
+// BR-57 / NFR-05: open the centred window; if Chrome refuses the position (e.g. "Bounds must be at least
+// 50% within visible screen space" after the display slept), Chrome places it instead (openWithFallback).
+async function openPopupWindow(): Promise<chrome.windows.Window | undefined> {
+  const pos = await centredOnChrome(POPUP_WIDTH, POPUP_HEIGHT);
+  return openWithFallback(
+    (p) =>
+      chrome.windows.create({
+        url: chrome.runtime.getURL("popup-window.html"),
+        type: "popup",
+        width: POPUP_WIDTH,
+        height: POPUP_HEIGHT,
+        focused: true,
+        ...p,
+      }),
+    pos,
+  );
+}
+
 // BR-57 / BR-58 / RU-39: add a card; open the centred window, or bring the open one to the front.
 async function showCard(card: PopupCard): Promise<void> {
   const state = await loadPopup();
@@ -256,15 +275,7 @@ async function showCard(card: PopupCard): Promise<void> {
     await chrome.windows.update(state.windowId as number, { focused: true, drawAttention: true });
   } else {
     await setItem("popup", { cards, windowId: null });
-    const pos = await centredOnChrome(POPUP_WIDTH, POPUP_HEIGHT);
-    const win = await chrome.windows.create({
-      url: chrome.runtime.getURL("popup-window.html"),
-      type: "popup",
-      width: POPUP_WIDTH,
-      height: POPUP_HEIGHT,
-      focused: true,
-      ...pos,
-    });
+    const win = await openPopupWindow();
     await setItem("popup", { cards, windowId: win?.id ?? null });
   }
   await scheduleCardExpiry(cards);
@@ -379,8 +390,9 @@ async function handleDue(reminderId: string): Promise<void> {
     milestone: null,
   };
   await setItem("occurrences", { ...occs, [occ.id]: occ });
-  await showReminder(occ);
+  // RU-03 / NFR-05: start the Missed timer first, so a window that fails to open never leaves it waiting forever.
   await setAlarm(`missed:${occ.id}`, now + MISSED_MS);
+  await showReminder(occ);
 }
 
 // RU-02: a snoozed reminder comes back (or is dropped during quiet hours / the tour).
@@ -400,8 +412,9 @@ async function handleSnoozeReturn(occId: string): Promise<void> {
   if (!back) return;
   const asked = { ...back, askedAt: now, returnAt: null };
   await setItem("occurrences", { ...occs, [occId]: asked });
-  await showReminder(asked);
+  // RU-03 / NFR-05: start the Missed timer first, so a window that fails to open never leaves it waiting forever.
   await setAlarm(`missed:${occId}`, now + MISSED_MS);
+  await showReminder(asked);
 }
 
 // RU-03: no answer in time = Missed. Water is not added.
