@@ -13,6 +13,7 @@ A Chrome extension that reminds you to care for your physical and mental health 
 - At most 3 breaks an hour; breaks due within 5 minutes merge.
 - **Quiet hours**: several windows, every day, on chosen weekdays, or **only today** (deleted at midnight).
 - Nothing counts while Chrome is fully closed: a running task pauses and reminders start fresh when you come back.
+- **Away time**: while your computer is locked or you haven't used the mouse or keyboard for 5 minutes (e.g. the display is asleep), no reminders appear and nothing counts as Missed. Reminders start fresh when you're back; task clocks keep counting. This uses Chrome's `idle` permission, which only tells the extension "active", "idle" or "locked".
 
 **Water**
 - Daily goal and amount per drink. Log a drink by hand with **+**, fix mistakes with **−**, or type any amount.
@@ -106,6 +107,7 @@ Run `npm run build` again, then go to `chrome://extensions` and click the **relo
 
 - **No reminders appear.**
   - Check the reminder is turned **on** in the Breaks tab, and that you are inside its **active hours** and not inside your **quiet hours**.
+  - If you haven't used the mouse or keyboard for 5 minutes, or the computer is locked, reminders pause on purpose (away time). They start again one cycle after you're back.
   - Chrome must stay open (it can be in the background). Reminders appear in their own small window, so Windows or macOS notification settings don't matter.
   - After rebuilding, click the **reload** arrow on the DailyReminder card in `chrome://extensions`.
   - Timers can be up to about 30 seconds late. That is normal for Chrome extensions.
