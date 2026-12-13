@@ -146,6 +146,18 @@ export interface Task {
   runningSince?: number | null;
 }
 
+/** F24 / BR-71: the 5 sticky-note colours. */
+export type NoteColour = "yellow" | "pink" | "blue" | "green" | "purple";
+
+/** F24 / BR-70 to BR-74: a sticky note. `editedAt` = created or last text/colour change (RU-50). */
+export interface Note {
+  id: string;
+  text: string;
+  colour: NoteColour;
+  pinned: boolean;
+  editedAt: number;
+}
+
 export interface Quote {
   id: string;
   text: string;

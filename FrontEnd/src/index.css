@@ -73,6 +73,18 @@
   --color-q4: #edf2f4;
   --color-q4-ring: #8aa3b0;
 
+  /* F24 / BR-71: sticky-note colours (pale card + stronger dot for the colour picker) */
+  --color-sticky-yellow: #fff6d9;
+  --color-sticky-yellow-dot: #e6b422;
+  --color-sticky-pink: #ffe8f0;
+  --color-sticky-pink-dot: #e0709a;
+  --color-sticky-blue: #e3f4fb;
+  --color-sticky-blue-dot: #2e9cc8;
+  --color-sticky-green: #ddf6ec;
+  --color-sticky-green-dot: #2f9e6e;
+  --color-sticky-purple: #efe8fb;
+  --color-sticky-purple-dot: #8a6ad8;
+
   /* Fonts */
   --font-display: "Fredoka", "Nunito Sans", system-ui, sans-serif;
   --font-body: "Nunito Sans", system-ui, sans-serif;

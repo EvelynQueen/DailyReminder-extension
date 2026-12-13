@@ -17,7 +17,7 @@ DailyReminder promises **healthy breaks that keep you productive**: a Chrome ext
 | --- | --- |
 | Project | DailyReminder (Chrome extension) |
 | Author / BA | Evelyn |
-| Version | 0.11 (F23 away time; v0.10 F1b back to 35 ml × kg, height removed; v0.9 added F19 30-day water log, F20 active hours, F21 today-only quiet hours, F22 tasks per day and week; approved by Evelyn) |
+| Version | 0.12 (F24 sticky notes; v0.11 F23 away time; v0.10 F1b back to 35 ml × kg, height removed; v0.9 added F19 30-day water log, F20 active hours, F21 today-only quiet hours, F22 tasks per day and week; approved by Evelyn) |
 | Date | 2026-12-11 |
 | Reviewers | Evelyn's friends and colleagues (also the UAT testers) |
 | Status | Draft |
@@ -97,6 +97,7 @@ Scope is ranked with MoSCoW so the health promise ships first: reminders and the
 | F21 | Today-only quiet hours, deleted at midnight | Should | A one-off quiet time (e.g. a meeting) without editing the daily windows |
 | F22 | Tasks done per day and per week | Should | Shows productivity over time (OBJ-3) |
 | F23 | Away time: no reminders and nothing recorded as Missed while the PC is locked or not used for 5 minutes | Should | Time away from the desk (e.g. the display asleep) must not hurt the summary |
+| F24 | Sticky notes in a Notes tab: add, edit, delete, colours, pin, search | Should | Replaces paper sticky notes (section 4 "Work planning") |
 
 **Out of scope (this version):**
 
@@ -290,6 +291,16 @@ Scope is ranked with MoSCoW so the health promise ships first: reminders and the
 | --- | --- | --- |
 | BR-62 | While Chrome is fully closed nothing counts: no task running time, no reminders, nothing recorded as Missed (RU-42). | Must |
 
+**F24 Sticky notes (Should)**
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| BR-70 | The popup has a 5th tab, **Notes**, after Summary. It lists the user's notes (RU-50). *(New in v0.12.)* | Should |
+| BR-71 | The user can add a note: text up to 1,000 characters and a colour (yellow, pink, blue, green or purple; default yellow), saved with a **Save** button. An empty note cannot be saved. At most 100 notes; when there are 100, Add is turned off with the message "You have 100 notes. Delete one to add a new note." (RU-51). *(New in v0.12.)* | Should |
+| BR-72 | The user can edit a note's text and colour (saved with **Save**), and pin or unpin it. *(New in v0.12.)* | Should |
+| BR-73 | The user can delete a note after confirming "Delete this note?"; there is no undo (like RU-37). *(New in v0.12.)* | Should |
+| BR-74 | A search box shows only the notes that contain the typed text (RU-52). Clearing it shows all notes again. *(New in v0.12.)* | Should |
+
 **F23 Away time (Should)**
 
 | ID | Requirement | Priority |
@@ -306,7 +317,7 @@ Scope is ranked with MoSCoW so the health promise ships first: reminders and the
 
 | ID | Category | Requirement | Source |
 | --- | --- | --- | --- |
-| NFR-01 | Privacy | All user data (reminders, water log, tasks, quotes, weight, mood check-ins) is stored locally on the device by default. | Review |
+| NFR-01 | Privacy | All user data (reminders, water log, tasks, quotes, weight, mood check-ins, notes) is stored locally on the device by default. | Review |
 | NFR-02 | Privacy | Requests to the AI service carry only anonymous context: reminder type, progress numbers, time of day, and today's latest mood rating as a number from 1 to 5 (BR-44). | Review, changed by Evelyn in v0.4 |
 | NFR-03 | Performance | The AI note appears within 3 seconds, or the fallback note is shown. | Review |
 | NFR-04 | Cost | Each user uses their own AI API key and pays for their own calls. The app caps AI calls at 20 per day to protect the user's budget; after that, built-in notes are shown for the rest of the day. No developer key ships inside the extension. | Review |
@@ -491,6 +502,14 @@ Built-in task notes (approved by Evelyn in v0.7):
 | --- | --- |
 | RU-42 | **Chrome closed:** the app saves an "alive" time every minute; on the next Chrome start, the time after the last alive time counts as closed (accurate to about 1 minute). On reopen: a task that was running is paused at the last alive time (the user presses Resume); break reminders still waiting unanswered are dropped and not recorded (like quiet hours, RU-06); all reminder cycles start fresh from the moment Chrome opens. Mood check-ins stay rateable until their RU-26 deadline. |
 
+**Sticky notes (F24)**
+
+| ID | Rule |
+| --- | --- |
+| RU-50 | **Order:** pinned notes first, then the others. Inside each group, the most recently edited note comes first (a new note counts as edited when it is created; only a change of text or colour counts as an edit, pinning or unpinning does not). Notes are kept until the user deletes them. *(New in v0.12.)* |
+| RU-51 | **Limits:** a note's text is at most **1,000 characters**, counted after trimming spaces at the start and end; a note of only spaces counts as empty and cannot be saved. At most **100 notes**. *(New in v0.12.)* |
+| RU-52 | **Search:** a note matches if its text contains the search text; upper or lower case does not matter, and spaces at the start and end of the search are ignored. Results keep the RU-50 order. *(New in v0.12.)* |
+
 **Away time (F23)**
 
 | ID | Rule |
@@ -596,3 +615,4 @@ Built-in task notes (approved by Evelyn in v0.7):
 | 0.9 | 2026-12-12 | New F19 30-day water log with stars (Should; BR-65, RU-45), F20 active hours per reminder (Should; BR-66, RU-46), F21 today-only quiet hours (Should; BR-67, RU-47), F22 tasks done per day and week (Should; BR-68, RU-48). Changed: BR-11 and RU-07 (body surface area formula with weight and height), RU-15 (keep 30 days), BR-06 (only-today option). |
 | 0.10 | 2026-12-12 | Changed: BR-11 and RU-07 back to 35 ml × body weight (kg), rounded to the nearest 10 ml; height removed (Evelyn's choice). Removed the v0.9 body surface area formula. |
 | 0.11 | 2026-12-13 | New F23 away time (Should; BR-69, RU-49): while the PC is locked or not used for 5 minutes, no reminders, quotes or task break suggestions, and nothing recorded as Missed; reminders waiting are dropped; cycles start fresh on return; task clocks keep counting. Needs the Chrome `idle` permission (Evelyn's choices). |
+| 0.12 | 2026-12-13 | New F24 sticky notes (Should; BR-70 to BR-74, RU-50 to RU-52): a 5th tab Notes; add, edit (Save button), delete with confirmation, 5 colours (default yellow), pin, search; up to 1,000 characters per note and 100 notes; kept until deleted. Changed: NFR-01 (notes stored on the device). Evelyn's choices. |

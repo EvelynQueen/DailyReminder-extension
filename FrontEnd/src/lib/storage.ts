@@ -2,6 +2,7 @@ import type {
   DayRecord,
   KeyStatus,
   MoodNotifState,
+  Note,
   Occurrence,
   PopupState,
   Profile,
@@ -34,6 +35,8 @@ export interface StoreShape {
   popup: PopupState;
   /** F17 / RU-42: last time the background was alive (saved every minute). */
   lastAlive: number;
+  /** F24 / BR-70 to BR-74: sticky notes, kept until the user deletes them (RU-50). NFR-01: local only. */
+  notes: Note[];
 }
 
 export type StoreKey = keyof StoreShape;

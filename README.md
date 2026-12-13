@@ -2,7 +2,7 @@
 
 A Chrome extension that reminds you to care for your physical and mental health during the workday — stand up, stretch, hydrate, and breathe — so good habits and good work go hand in hand.
 
-**What it does:** water, stand-up and look-away breaks on a timer, a daily water goal, a short encouraging note after each break (written by AI if you add your own Claude API key), mood check-ins, quiet hours, a daily summary with a 30-day water log, personal quotes and a task list with countdown clocks that suggests a break when a task runs long. Your data stays on your computer.
+**What it does:** water, stand-up and look-away breaks on a timer, a daily water goal, a short encouraging note after each break (written by AI if you add your own Claude API key), mood check-ins, quiet hours, a daily summary with a 30-day water log, personal quotes, sticky notes and a task list with countdown clocks that suggests a break when a task runs long. Your data stays on your computer.
 
 ## Features
 
@@ -35,6 +35,11 @@ A Chrome extension that reminds you to care for your physical and mental health 
 - Done tasks stay crossed out until midnight and can be **redone**. A **cheer-up note** appears when you finish a task.
 - Overdue and undated tasks are listed below the boxes.
 - **Tasks done** today, this week (Monday to today), last week, and per day.
+
+**Sticky notes**
+- A **Notes** tab for quick notes of your own, up to 1,000 characters each and 100 notes in total.
+- Pick a colour (yellow, pink, blue, green or purple), **pin** important notes to the top, **edit** with Save, and **delete** after a confirmation.
+- **Search** finds notes by text (upper or lower case doesn't matter). Notes stay until you delete them and are never sent to the AI.
 
 **Notes and more**
 - A short note after each break: written by AI with your own Claude key, or a built-in note (English or Vietnamese).
@@ -128,7 +133,7 @@ Built with Chrome Manifest V3, React, TypeScript, Vite, Tailwind CSS and Vitest.
 
 | Folder | Contents |
 | --- | --- |
-| `FrontEnd/src/lib/` | Business rules (reminders, active hours, water, quiet hours, mood, AI note, tasks, quotes) |
+| `FrontEnd/src/lib/` | Business rules (reminders, active hours, water, quiet hours, mood, AI note, tasks, quotes, sticky notes, away time) |
 | `FrontEnd/src/background/` | Service worker: timers, the centred pop-up window and AI calls |
 | `FrontEnd/src/popup/` | The toolbar popup screens |
 | `FrontEnd/src/popupWindow/` | The centred window for reminders, mood check-ins, quotes and task suggestions |
