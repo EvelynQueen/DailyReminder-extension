@@ -17,7 +17,7 @@ DailyReminder promises **healthy breaks that keep you productive**: a Chrome ext
 | --- | --- |
 | Project | DailyReminder (Chrome extension) |
 | Author / BA | Evelyn |
-| Version | 0.10 (F1b back to 35 ml × kg, height removed; v0.9 added F19 30-day water log, F20 active hours, F21 today-only quiet hours, F22 tasks per day and week; approved by Evelyn) |
+| Version | 0.11 (F23 away time; v0.10 F1b back to 35 ml × kg, height removed; v0.9 added F19 30-day water log, F20 active hours, F21 today-only quiet hours, F22 tasks per day and week; approved by Evelyn) |
 | Date | 2026-12-11 |
 | Reviewers | Evelyn's friends and colleagues (also the UAT testers) |
 | Status | Draft |
@@ -96,6 +96,7 @@ Scope is ranked with MoSCoW so the health promise ships first: reminders and the
 | F20 | Active hours per reminder (e.g. 08:00 to 20:00) | Should | Reminders only during the hours the user wants them |
 | F21 | Today-only quiet hours, deleted at midnight | Should | A one-off quiet time (e.g. a meeting) without editing the daily windows |
 | F22 | Tasks done per day and per week | Should | Shows productivity over time (OBJ-3) |
+| F23 | Away time: no reminders and nothing recorded as Missed while the PC is locked or not used for 5 minutes | Should | Time away from the desk (e.g. the display asleep) must not hurt the summary |
 
 **Out of scope (this version):**
 
@@ -288,6 +289,12 @@ Scope is ranked with MoSCoW so the health promise ships first: reminders and the
 | ID | Requirement | Priority |
 | --- | --- | --- |
 | BR-62 | While Chrome is fully closed nothing counts: no task running time, no reminders, nothing recorded as Missed (RU-42). | Must |
+
+**F23 Away time (Should)**
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| BR-69 | While the user is away (the PC is locked, or no mouse or keyboard use for 5 minutes, e.g. the display has gone to sleep), no reminders, quotes or task break suggestions appear and nothing is recorded as Missed (RU-49). Task clocks keep counting. Needs the Chrome `idle` permission. *(New in v0.11.)* | Should |
 
 **F18 Short task names with details (Should)**
 
@@ -484,6 +491,12 @@ Built-in task notes (approved by Evelyn in v0.7):
 | --- | --- |
 | RU-42 | **Chrome closed:** the app saves an "alive" time every minute; on the next Chrome start, the time after the last alive time counts as closed (accurate to about 1 minute). On reopen: a task that was running is paused at the last alive time (the user presses Resume); break reminders still waiting unanswered are dropped and not recorded (like quiet hours, RU-06); all reminder cycles start fresh from the moment Chrome opens. Mood check-ins stay rateable until their RU-26 deadline. |
 
+**Away time (F23)**
+
+| ID | Rule |
+| --- | --- |
+| RU-49 | **Away:** the user is away when Chrome reports the PC as locked, or as idle after **5 minutes** with no mouse or keyboard use (Chrome cannot see the display itself turning off). The user is back at the first mouse or keyboard use. **While away**, it works like quiet hours (RU-06): a reminder that comes due is not shown and not recorded; a snoozed reminder that comes back is dropped; no quote or task break suggestion appears; a mood check-in waits until the user is back and stays rateable until its RU-26 deadline. **When the user becomes away**, break reminders still waiting for an answer (on screen or snoozed) are dropped and not recorded as Missed (like RU-42). **When the user is back**, every reminder cycle starts fresh from that moment (e.g. back at 14:10 with a 45-min cycle, so the next reminder comes at 14:55). Task clocks are not paused. *(New in v0.11.)* |
+
 **Short task names (F18)**
 
 | ID | Rule |
@@ -582,3 +595,4 @@ Built-in task notes (approved by Evelyn in v0.7):
 | 0.8 | 2026-12-11 | New BR-64 and RU-44 (F10): rate a missed mood check-in or change a rating from the Summary screen until midnight. Changed: RU-26 (the deadline now only marks a checkpoint as skipped on screen). |
 | 0.9 | 2026-12-12 | New F19 30-day water log with stars (Should; BR-65, RU-45), F20 active hours per reminder (Should; BR-66, RU-46), F21 today-only quiet hours (Should; BR-67, RU-47), F22 tasks done per day and week (Should; BR-68, RU-48). Changed: BR-11 and RU-07 (body surface area formula with weight and height), RU-15 (keep 30 days), BR-06 (only-today option). |
 | 0.10 | 2026-12-12 | Changed: BR-11 and RU-07 back to 35 ml × body weight (kg), rounded to the nearest 10 ml; height removed (Evelyn's choice). Removed the v0.9 body surface area formula. |
+| 0.11 | 2026-12-13 | New F23 away time (Should; BR-69, RU-49): while the PC is locked or not used for 5 minutes, no reminders, quotes or task break suggestions, and nothing recorded as Missed; reminders waiting are dropped; cycles start fresh on return; task clocks keep counting. Needs the Chrome `idle` permission (Evelyn's choices). |

@@ -13,6 +13,7 @@ import {
   latestMood,
 } from "../lib/mood";
 import { ALIVE_EVERY_MIN, dropWaitingReminders, pauseTasksAtClose, wasClosed } from "../lib/chromeClosed";
+import { AWAY_IDLE_SEC, dropWaitingOnAway, freshCyclesOnReturn, isAway, showMoodOnReturn, type IdleState } from "../lib/away";
 import { dropExpiredQuietWindows, isQuiet, quietEndsAt } from "../lib/quietHours";
 import { canShowQuote, pickNextQuote } from "../lib/quotes";
 import {
@@ -66,6 +67,15 @@ export function changeTourPorts(delta: number): void {
   tourPorts = Math.max(0, tourPorts + delta);
 }
 const tourOpen = () => tourPorts > 0;
+
+// ---------- F23 / RU-49: is the user away (PC locked, or no mouse or keyboard use for 5 minutes)? ----------
+async function userAway(): Promise<boolean> {
+  try {
+    return isAway(await chrome.idle.queryState(AWAY_IDLE_SEC));
+  } catch {
+    return false;
+  }
+}
 
 // ---------- readers with safe defaults ----------
 const chromeLanguage = () => languageFromChrome(chrome.i18n.getUILanguage());
@@ -340,6 +350,33 @@ async function closeOccurrence(id: string): Promise<void> {
   await hideCard(reminderCardId(id));
 }
 
+// ---------- F23 / BR-69 / RU-49 away time ----------
+export async function handleIdleState(state: IdleState): Promise<void> {
+  if (isAway(state)) await handleAway();
+  else await handleBack();
+}
+
+// RU-49: becoming away drops break reminders still waiting (on screen or snoozed); they are not recorded as Missed.
+async function handleAway(): Promise<void> {
+  const occs = await loadOccurrences();
+  const kept = dropWaitingOnAway(occs);
+  await setItem("occurrences", kept);
+  for (const id of Object.keys(occs)) if (!(id in kept)) await closeOccurrence(id);
+}
+
+// RU-49: back: every reminder cycle starts fresh from now; a mood check-in held while away shows if still open (RU-26).
+async function handleBack(): Promise<void> {
+  const now = Date.now();
+  await setItem("schedule", freshCyclesOnReturn(await loadReminders(), now));
+  await syncAll(false);
+  const state = await loadMoodNotif(now);
+  const held = state.heldWhileAway ?? [];
+  if (held.length === 0) return;
+  await setItem("moodNotif", { ...state, heldWhileAway: [] });
+  const times = moodTimesOf(await loadSettings());
+  for (const index of held) if (showMoodOnReturn(checkpointDeadline(index, times, now), now)) await handleMoodAlarm(index);
+}
+
 // ---------- alarm handlers ----------
 export async function handleAlarm(name: string): Promise<void> {
   if (name === "alive") return setItem("lastAlive", Date.now()); // F17 / RU-42 heartbeat
@@ -364,6 +401,13 @@ async function handleDue(reminderId: string): Promise<void> {
   // F17 / RU-42: an old alarm left over from before Chrome closed; the fresh cycle is not due yet.
   const entry = schedule?.[reminderId];
   if (entry && entry.nextDueAt > now + STALE_ALARM_MS) return;
+  // F23 / RU-49: while away, a reminder that comes due is not shown and not recorded. Its next cycle is still
+  // booked (cycles restart fresh on return anyway), so reminders never stop if the "back" event is missed.
+  if (await userAway()) {
+    const nextDueAt = now + reminder.cycleMin * MINUTE_MS;
+    await setItem("schedule", { ...(schedule ?? {}), [reminderId]: { nextDueAt, cycleMin: reminder.cycleMin } });
+    return setAlarm(`due:${reminderId}`, nextDueAt);
+  }
   const hasOpen = Object.values(occs).some((o) => o.reminderId === reminderId && (o.status === "pending" || o.status === "snoozed"));
   const d = decideDue({ reminder, now, quietWindows: settings.quietWindows, slots: slots ?? [], tourOpen: tourOpen(), hasOpenOccurrence: hasOpen });
 
@@ -403,7 +447,8 @@ async function handleSnoozeReturn(occId: string): Promise<void> {
   const now = Date.now();
   const settings = await loadSettings();
   const reminder = (await loadReminders()).find((r) => r.id === occ.reminderId); // RU-46: its active hours
-  if (decideSnoozeReturn(now, settings.quietWindows, tourOpen(), reminder) === "drop") {
+  // F23 / RU-49: a snoozed reminder that comes back while away is dropped, like in quiet hours.
+  if (decideSnoozeReturn(now, settings.quietWindows, tourOpen(), reminder) === "drop" || (await userAway())) {
     delete occs[occId];
     await setItem("occurrences", occs);
     return;
@@ -436,7 +481,8 @@ async function handleTask(taskId: string): Promise<void> {
   if (!task || !isRunning(task)) return;
   const now = Date.now();
   const settings = await loadSettings();
-  if (isOverEstimate(task, now) && !isQuiet(new Date(now), settings.quietWindows) && !tourOpen()) {
+  // F23 / RU-49: no task break suggestion while away.
+  if (isOverEstimate(task, now) && !isQuiet(new Date(now), settings.quietWindows) && !tourOpen() && !(await userAway())) {
     // BR-59: a task break suggestion card with Close.
     await showCard({ kind: "suggestion", id: `task:${taskId}`, taskTitle: task.title, addedAt: now });
   }
@@ -453,6 +499,7 @@ async function handleQuote(): Promise<void> {
   const current = state ?? { bag: [], lastShownAt: null };
   const quietEnd = quietEndsAt(now, settings.quietWindows);
   if (quietEnd !== null) return setAlarm("quote", quietEnd + period);
+  if (await userAway()) return setAlarm("quote", now + period); // F23 / RU-49: no quote while away
   if (!canShowQuote(current.lastShownAt, now, settings.quotePeriodMin)) {
     return setAlarm("quote", (current.lastShownAt ?? now) + period);
   }
@@ -698,6 +745,13 @@ async function handleMoodAlarm(index: number): Promise<void> {
   const deadline = checkpointDeadline(index, times, now);
   const d = decideCheckpoint(deadline, quietEndsAt(now, settings.quietWindows), tourOpen());
   const state = await loadMoodNotif(now);
+  // F23 / RU-49: while away, the check-in waits until the user is back (handleBack shows it).
+  if (d.kind === "show" && (await userAway())) {
+    state.heldWhileAway = [...new Set([...(state.heldWhileAway ?? []), index])];
+    state.returnAt[index] = null;
+    await setItem("moodNotif", state);
+    return;
+  }
   if (d.kind === "later") {
     state.returnAt[index] = d.at;
     await setItem("moodNotif", state);

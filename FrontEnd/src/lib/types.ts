@@ -122,6 +122,8 @@ export interface MoodNotifState {
   date: string;
   snoozes: number[];
   returnAt: (number | null)[];
+  /** F23 / RU-49: check-ins that came due while the user was away; shown on return if still open. */
+  heldWhileAway?: number[];
 }
 
 export type EstimateUnit = "min" | "h" | "d";

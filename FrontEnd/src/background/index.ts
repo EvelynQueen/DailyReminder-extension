@@ -3,6 +3,7 @@ import {
   checkChromeReopened,
   handleAlarm,
   handleGetNote,
+  handleIdleState,
   handleLogWater,
   handlePopupAction,
   handlePopupClosed,
@@ -17,6 +18,7 @@ import {
   syncTodayGoal,
 } from "./engine";
 import { TOUR_PORT } from "../lib/tour";
+import { AWAY_IDLE_SEC } from "../lib/away";
 import type { Request } from "../lib/messages";
 
 // Background service worker: wires Chrome events to the engine.
@@ -46,6 +48,15 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   void serial(async () => {
     await checkChromeReopened();
     await handleAlarm(alarm.name);
+  });
+});
+
+// F23 / BR-69 / RU-49: away = PC locked, or no mouse or keyboard use for 5 minutes.
+chrome.idle.setDetectionInterval(AWAY_IDLE_SEC);
+chrome.idle.onStateChanged.addListener((state) => {
+  void serial(async () => {
+    await checkChromeReopened();
+    await handleIdleState(state);
   });
 });
 
